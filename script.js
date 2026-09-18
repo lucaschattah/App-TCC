@@ -284,6 +284,11 @@ function renderGraph(node) {
   factEl.textContent  = FACTS[node.id] || '';
   factEl.style.borderLeftColor = centerColor.bg;
 
+  if (node.id === 'stargate') {
+    nameEl.textContent = '★ Stargate (SPV)';
+    badgeEl.textContent = 'Joint Venture · Não é empresa operacional';
+  }
+
   setTimeout(() => {
     document.querySelectorAll('.satellite').forEach(s => s.classList.add('visible'));
   }, 350);
