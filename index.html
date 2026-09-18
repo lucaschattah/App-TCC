@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Financiamento Circular na IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+  <!-- Tela 1: física das bolas -->
+  <div id="screen-physics" class="screen active">
+    <canvas id="physics-canvas"></canvas>
+    <!-- overlay de labels das bolas (DOM, posicionado sobre canvas) -->
+    <div id="ball-labels"></div>
+    <div class="hint">toque em uma empresa</div>
+  </div>
+
+  <!-- Tela 2: grafo de conexões -->
+  <div id="screen-graph" class="screen">
+    <button class="back-btn" id="back-btn">← voltar</button>
+    <div id="graph-container">
+      <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="center-node"></div>
+      <div id="satellites"></div>
+    </div>
+    <div id="info-card">
+      <div class="info-top">
+        <span id="info-name"></span>
+        <span id="info-badge"></span>
+      </div>
+      <div id="info-fact"></div>
+    </div>
+  </div>
+
+  <!-- Legenda fixa (visível nas duas telas) -->
+  <div id="legend-footer">
+    As conexões mostradas representam interdependência financeira e comercial documentada.
+    Isso não constitui prova de fraude, manipulação de receitas ou risco sistêmico já materializado —
+    apenas evidencia estruturas de financiamento circular com potencial de amplificar concentração de risco
+    (fonte: BIS Working Paper No. 1367).
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

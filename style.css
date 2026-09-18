@@ -1,0 +1,208 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+/* ── Reset & base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #F2F0EB;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Screens ── */
+.screen {
+  position: fixed; inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* subtle dot grid */
+.screen::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle, #e0e0e0 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Screen 1: physics ── */
+#physics-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+}
+
+#ball-labels {
+  position: absolute; inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Individual ball label div — positioned by JS */
+.ball-label {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: center;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+  cursor: pointer;
+  pointer-events: all;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+.ball-label:active {
+  transform: translate(-50%, -50%) scale(0.93);
+}
+
+/* Stargate diamond */
+.ball-label.diamond {
+  border-radius: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ball-label.diamond .label-inner {
+  transform: rotate(-45deg);
+}
+
+.hint {
+  position: absolute; bottom: 72px; width: 100%; text-align: center;
+  font-size: 11px; font-weight: 500; color: #C0C0C0; letter-spacing: 0.3px;
+  z-index: 3;
+}
+
+/* ── Screen 2: graph ── */
+#screen-graph { z-index: 10; }
+
+.back-btn {
+  position: absolute; top: 20px; left: 18px; z-index: 20;
+  background: none; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 600; color: #4F8EF7;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: -0.1px; padding: 0;
+}
+
+#graph-container {
+  position: absolute; inset: 0; bottom: 90px;
+  z-index: 1;
+}
+
+#graph-svg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  overflow: visible;
+}
+
+/* Center node */
+#center-node {
+  position: absolute;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; color: #fff; text-align: center;
+  line-height: 1.25; letter-spacing: -0.5px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Satellites container */
+#satellites {
+  position: absolute; inset: 0;
+  z-index: 4;
+}
+
+.satellite {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.satellite.visible { opacity: 1; }
+
+.sat-ball {
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: #fff; text-align: center;
+  line-height: 1.25; letter-spacing: -0.2px;
+  cursor: pointer;
+}
+.sat-ball.diamond {
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+.sat-ball.diamond .sat-inner {
+  transform: rotate(-45deg);
+}
+
+.sat-name {
+  font-size: 8px; color: #888; font-weight: 600;
+  text-align: center; white-space: nowrap;
+}
+.sat-tag {
+  font-size: 7px; font-weight: 700; border-radius: 20px;
+  padding: 2px 7px; white-space: nowrap; letter-spacing: 0.1px;
+}
+.tag-equity   { background: #EEF4FF; color: #4F8EF7; }
+.tag-hardware { background: #FFF4E8; color: #D97706; }
+.tag-supply   { background: #FFFBEB; color: #B45309; }
+.tag-cloud    { background: #EDFFF4; color: #059669; }
+.tag-spv      { background: #FAF5FF; color: #7C3AED; }
+.tag-compra   { background: #FFF0F0; color: #DC2626; }
+
+/* Info card */
+#info-card {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: #ffffff;
+  border-top: 1px solid #F0F0F0;
+  padding: 14px 18px 20px;
+  z-index: 20;
+  min-height: 90px;
+}
+.info-top {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 7px;
+}
+#info-name {
+  font-size: 18px; font-weight: 900;
+  letter-spacing: -0.6px;
+}
+#info-badge {
+  font-size: 8px; font-weight: 700; border-radius: 20px;
+  padding: 3px 10px;
+}
+#info-fact {
+  font-size: 9.5px; color: #ABABAB; line-height: 1.6;
+  border-left-width: 2px; border-left-style: solid;
+  padding-left: 9px; font-weight: 400;
+}
+
+/* Legend footer */
+#legend-footer {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  padding: 6px 14px;
+  font-size: 8px; color: #C0C0C0; line-height: 1.5;
+  background: rgba(255,255,255,0.92);
+  border-top: 1px solid #F0F0F0;
+  z-index: 100;
+  text-align: center;
+}
+
+/* ── Color helpers (applied via JS) ── */
+.color-coral  { background: #FF5757; box-shadow: 0 6px 20px rgba(255,87,87,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
+.color-amber  { background: #FFBA41; color: #6b3e00 !important; box-shadow: 0 6px 20px rgba(255,186,65,0.30), inset 0 1px 0 rgba(255,255,255,0.25); }
+.color-blue   { background: #4F8EF7; box-shadow: 0 6px 20px rgba(79,142,247,0.28), inset 0 1px 0 rgba(255,255,255,0.2); }
+.color-violet { background: #9B5CF6; box-shadow: 0 6px 20px rgba(155,92,246,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
