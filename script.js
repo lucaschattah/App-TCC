@@ -185,3 +185,177 @@ function syncLabels() {
 
 // Start on DOMContentLoaded
 window.addEventListener('DOMContentLoaded', initPhysics);
+
+// ── GRAPH VIEW ────────────────────────────────────────────────────────────
+
+const SAT_ANGLES = [
+  -Math.PI / 2,
+  -Math.PI / 4,
+  0,
+  Math.PI / 4,
+  Math.PI / 2,
+  3 * Math.PI / 4,
+  Math.PI,
+  -3 * Math.PI / 4,
+];
+const SAT_RADIUS_DIST = 0.36;
+
+function onNodeClick(nodeId) {
+  const node = NODES.find(n => n.id === nodeId);
+  if (!node) return;
+
+  Runner.stop(runner);
+
+  document.getElementById('screen-physics').classList.remove('active');
+  document.getElementById('screen-graph').classList.add('active');
+
+  renderGraph(node);
+}
+
+function renderGraph(node) {
+  const W = window.innerWidth;
+  const infoCardH = 90;
+  const graphH = window.innerHeight - infoCardH;
+
+  const cx = W / 2;
+  const cy = graphH * 0.42;
+
+  const svg = document.getElementById('graph-svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${graphH}`);
+  svg.innerHTML = '';
+
+  const related = EDGES.filter(e => e.from === node.id || e.to === node.id);
+
+  const seen = new Map();
+  related.forEach(e => {
+    const otherId = e.from === node.id ? e.to : e.from;
+    if (!seen.has(otherId)) seen.set(otherId, e);
+  });
+
+  const connectedIds = Array.from(seen.keys());
+  const satDist = Math.min(W, graphH) * SAT_RADIUS_DIST;
+
+  const angleStep = (2 * Math.PI) / Math.max(connectedIds.length, 1);
+  const startAngle = -Math.PI / 2;
+
+  connectedIds.forEach((otherId, i) => {
+    const angle = startAngle + i * angleStep;
+    const sx = cx + Math.cos(angle) * satDist;
+    const sy = cy + Math.sin(angle) * satDist;
+
+    const otherNode = NODES.find(n => n.id === otherId);
+    const edge = seen.get(otherId);
+    const col = COLORS[otherNode.color];
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', cx); line.setAttribute('y1', cy);
+    line.setAttribute('x2', sx); line.setAttribute('y2', sy);
+    line.setAttribute('stroke', col.bg);
+    line.setAttribute('stroke-width', '1.5');
+    line.setAttribute('stroke-dasharray', '5,4');
+    line.setAttribute('opacity', '0.4');
+    svg.appendChild(line);
+
+    createSatellite(otherNode, edge, sx, sy);
+  });
+
+  const centerEl = document.getElementById('center-node');
+  const centerColor = COLORS[node.color];
+  const centerSize = 72;
+  centerEl.style.width  = centerSize + 'px';
+  centerEl.style.height = centerSize + 'px';
+  centerEl.style.left   = cx + 'px';
+  centerEl.style.top    = cy + 'px';
+  centerEl.style.background = centerColor.bg;
+  centerEl.style.color      = centerColor.text;
+  centerEl.style.boxShadow  = `0 10px 32px ${centerColor.shadow}, inset 0 1px 0 rgba(255,255,255,0.2)`;
+  centerEl.style.fontSize   = '13px';
+  centerEl.textContent = node.label;
+
+  const nameEl  = document.getElementById('info-name');
+  const badgeEl = document.getElementById('info-badge');
+  const factEl  = document.getElementById('info-fact');
+
+  nameEl.textContent  = node.label;
+  nameEl.style.color  = centerColor.bg;
+  badgeEl.textContent = node.category;
+  badgeEl.style.background = centerColor.badge.bg;
+  badgeEl.style.color      = centerColor.badge.text;
+  factEl.textContent  = FACTS[node.id] || '';
+  factEl.style.borderLeftColor = centerColor.bg;
+
+  setTimeout(() => {
+    document.querySelectorAll('.satellite').forEach(s => s.classList.add('visible'));
+  }, 350);
+}
+
+function createSatellite(node, edge, x, y) {
+  const container = document.getElementById('satellites');
+  const wrap = document.createElement('div');
+  wrap.className = 'satellite';
+  wrap.style.left = x + 'px';
+  wrap.style.top  = y + 'px';
+
+  const size = Math.max(28, node.radius * 1.6);
+  const col  = COLORS[node.color];
+
+  const ball = document.createElement('div');
+  ball.className = `sat-ball color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
+  ball.style.width  = size + 'px';
+  ball.style.height = size + 'px';
+  ball.style.fontSize = Math.max(7, size * 0.26) + 'px';
+
+  if (node.shape === 'diamond') {
+    const inner = document.createElement('div');
+    inner.className = 'sat-inner';
+    inner.textContent = node.label;
+    ball.appendChild(inner);
+  } else {
+    ball.textContent = node.label;
+  }
+
+  ball.addEventListener('click', () => { clearGraph(); onNodeClick(node.id); });
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'sat-name';
+  nameEl.textContent = node.label;
+
+  const tagEl = document.createElement('div');
+  tagEl.className = `sat-tag ${edge.tag}`;
+  tagEl.textContent = edge.label + (edge.value !== 'n/d' ? ' · ' + edge.value : '');
+
+  wrap.appendChild(ball);
+  wrap.appendChild(nameEl);
+  wrap.appendChild(tagEl);
+  container.appendChild(wrap);
+}
+
+function clearGraph() {
+  document.getElementById('graph-svg').innerHTML = '';
+  document.getElementById('satellites').innerHTML = '';
+  document.getElementById('center-node').textContent = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('back-btn').addEventListener('click', goBack);
+});
+
+function goBack() {
+  clearGraph();
+  document.getElementById('screen-graph').classList.remove('active');
+  document.getElementById('screen-physics').classList.add('active');
+
+  if (engine) {
+    Runner.stop(runner);
+    World.clear(engine.world);
+    Engine.clear(engine);
+    render.canvas.remove();
+    render.context = null;
+    render.textures = {};
+  }
+  physBodies = [];
+  labelEls   = [];
+  document.getElementById('ball-labels').innerHTML = '';
+
+  initPhysics();
+}
