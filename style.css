@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
-
 /* ── Reset & base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -186,7 +184,7 @@ html, body {
 }
 #info-fact {
   font-size: 9.5px; color: #ABABAB; line-height: 1.6;
-  border-left-width: 2px; border-left-style: solid;
+  border-left-width: 2px; border-left-style: solid; border-left-color: #E0E0E0;
   padding-left: 9px; font-weight: 400;
 }
 
@@ -203,6 +201,7 @@ html, body {
 
 /* ── Color helpers (applied via JS) ── */
 .color-coral  { background: #FF5757; box-shadow: 0 6px 20px rgba(255,87,87,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
-.color-amber  { background: #FFBA41; color: #6b3e00 !important; box-shadow: 0 6px 20px rgba(255,186,65,0.30), inset 0 1px 0 rgba(255,255,255,0.25); }
+/* amber text is dark for contrast on light yellow bg */
+.color-amber  { background: #FFBA41; color: #6b3e00; box-shadow: 0 6px 20px rgba(255,186,65,0.30), inset 0 1px 0 rgba(255,255,255,0.25); }
 .color-blue   { background: #4F8EF7; box-shadow: 0 6px 20px rgba(79,142,247,0.28), inset 0 1px 0 rgba(255,255,255,0.2); }
 .color-violet { background: #9B5CF6; box-shadow: 0 6px 20px rgba(155,92,246,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
