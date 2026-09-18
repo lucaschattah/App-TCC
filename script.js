@@ -81,3 +81,107 @@ const CYCLE_MAP = {
   meta:      [1,2,3],
   stargate:  [0,1],
 };
+
+// ── PHYSICS ──────────────────────────────────────────────────────────────
+const { Engine, Render, Runner, Bodies, Body, World, Events } = Matter;
+
+let engine, render, runner;
+let physBodies = [];    // Matter.js bodies, same order as NODES
+let labelEls  = [];     // DOM label divs
+
+function initPhysics() {
+  const canvas = document.getElementById('physics-canvas');
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+
+  canvas.width  = W;
+  canvas.height = H;
+
+  engine = Engine.create({ gravity: { y: 1.2 } });
+  render = Render.create({
+    canvas,
+    engine,
+    options: {
+      width: W, height: H,
+      background: 'transparent',
+      wireframes: false,
+    },
+  });
+
+  // Invisible walls: ground, left, right
+  const wall = { isStatic: true, render: { fillStyle: 'transparent' } };
+  const ground = Bodies.rectangle(W / 2, H + 25, W * 2, 50, wall);
+  const wallL  = Bodies.rectangle(-25,  H / 2, 50, H * 2, wall);
+  const wallR  = Bodies.rectangle(W + 25, H / 2, 50, H * 2, wall);
+  World.add(engine.world, [ground, wallL, wallR]);
+
+  Render.run(render);
+  runner = Runner.create();
+  Runner.run(runner, engine);
+
+  // Drop balls with staggered interval
+  NODES.forEach((node, i) => {
+    setTimeout(() => dropBall(node, i), i * 160);
+  });
+
+  // Sync DOM labels each physics frame
+  Events.on(engine, 'afterUpdate', syncLabels);
+}
+
+function dropBall(node, index) {
+  const W = window.innerWidth;
+  const x = W * 0.1 + Math.random() * W * 0.8;
+  const y = -node.radius * 2;
+
+  const body = Bodies.circle(x, y, node.radius, {
+    restitution: 0.25,
+    friction: 0.5,
+    frictionAir: 0.01,
+    render: { fillStyle: 'transparent' },
+    label: node.id,
+  });
+
+  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.05);
+  World.add(engine.world, body);
+  physBodies[index] = body;
+
+  const el = createBallLabel(node);
+  document.getElementById('ball-labels').appendChild(el);
+  labelEls[index] = el;
+}
+
+function createBallLabel(node) {
+  const el = document.createElement('div');
+  el.className = `ball-label color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
+  el.dataset.id = node.id;
+
+  const diameter = node.radius * 2;
+  el.style.width  = diameter + 'px';
+  el.style.height = diameter + 'px';
+  el.style.fontSize = Math.max(7, node.radius * 0.32) + 'px';
+
+  if (node.shape === 'diamond') {
+    const inner = document.createElement('div');
+    inner.className = 'label-inner';
+    inner.textContent = node.label;
+    el.appendChild(inner);
+  } else {
+    el.textContent = node.label;
+  }
+
+  el.addEventListener('click', () => onNodeClick(node.id));
+  el.addEventListener('touchend', (e) => { e.preventDefault(); onNodeClick(node.id); });
+
+  return el;
+}
+
+function syncLabels() {
+  physBodies.forEach((body, i) => {
+    if (!body || !labelEls[i]) return;
+    labelEls[i].style.left = body.position.x + 'px';
+    labelEls[i].style.top  = body.position.y + 'px';
+  });
+}
+
+// Start on DOMContentLoaded
+window.addEventListener('DOMContentLoaded', initPhysics);
