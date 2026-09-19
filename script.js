@@ -351,12 +351,10 @@ function goBack() {
   document.getElementById('screen-physics').classList.add('active');
 
   if (engine) {
+    Render.stop(render);
     Runner.stop(runner);
     World.clear(engine.world);
     Engine.clear(engine);
-    render.canvas.remove();
-    render.context = null;
-    render.textures = {};
   }
   physBodies = [];
   labelEls   = [];
