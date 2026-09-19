@@ -108,9 +108,11 @@ function initPhysics() {
     },
   });
 
-  // Invisible walls: ground, left, right
+  // Invisible walls: ground at top of legend footer, left, right
+  const footerEl = document.getElementById('legend-footer');
+  const floorY = footerEl ? footerEl.getBoundingClientRect().top : H - 60;
   const wall = { isStatic: true, render: { fillStyle: 'transparent' } };
-  const ground = Bodies.rectangle(W / 2, H + 25, W * 2, 50, wall);
+  const ground = Bodies.rectangle(W / 2, floorY + 25, W * 2, 50, wall);
   const wallL  = Bodies.rectangle(-25,  H / 2, 50, H * 2, wall);
   const wallR  = Bodies.rectangle(W + 25, H / 2, 50, H * 2, wall);
   World.add(engine.world, [ground, wallL, wallR]);

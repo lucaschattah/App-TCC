@@ -76,7 +76,7 @@ html, body {
 }
 
 .hint {
-  position: absolute; bottom: 72px; width: 100%; text-align: center;
+  position: absolute; bottom: 68px; width: 100%; text-align: center;
   font-size: 11px; font-weight: 500; color: #C0C0C0; letter-spacing: 0.3px;
   z-index: 3;
 }
