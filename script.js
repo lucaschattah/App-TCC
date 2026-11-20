@@ -1,9 +1,9 @@
 // ── PALETA ──────────────────────────────────────────────────────────────
 const COLORS = {
-  coral:  { bg: '#FF5757', text: '#ffffff', shadow: 'rgba(255,87,87,0.32)',  badge: { bg: '#FFF0F0', text: '#FF5757' } },
-  amber:  { bg: '#FFBA41', text: '#6b3e00', shadow: 'rgba(255,186,65,0.30)', badge: { bg: '#FFF9E6', text: '#92600A' } },
-  blue:   { bg: '#4F8EF7', text: '#ffffff', shadow: 'rgba(79,142,247,0.28)', badge: { bg: '#EEF4FF', text: '#2563EB' } },
-  violet: { bg: '#9B5CF6', text: '#ffffff', shadow: 'rgba(155,92,246,0.32)', badge: { bg: '#FAF5FF', text: '#7C3AED' } },
+  coral:  { bg: '#FF5757', text: '#ffffff', shadow: 'rgba(255,87,87,0.32)',  badge: { bg: '#FFF0F0', text: '#C62828' } },
+  amber:  { bg: '#FFBA41', text: '#6b3e00', shadow: 'rgba(255,186,65,0.30)', badge: { bg: '#FFF9E6', text: '#7A4A00' } },
+  blue:   { bg: '#4F8EF7', text: '#ffffff', shadow: 'rgba(79,142,247,0.28)', badge: { bg: '#EEF4FF', text: '#1D4ED8' } },
+  violet: { bg: '#9B5CF6', text: '#ffffff', shadow: 'rgba(155,92,246,0.32)', badge: { bg: '#FAF5FF', text: '#6D28D9' } },
 };
 
 // ── NÓS ─────────────────────────────────────────────────────────────────
@@ -243,300 +243,7 @@ const CYCLE_MAP = {
   stargate:  [0,1],
 };
 
-// ── PHYSICS ──────────────────────────────────────────────────────────────
-const { Engine, Render, Runner, Bodies, Body, World, Events } = Matter;
-
-let engine, render, runner;
-let physBodies = [];    // Matter.js bodies, same order as NODES
-let labelEls  = [];     // DOM label divs
-
-function initPhysics() {
-  const canvas = document.getElementById('physics-canvas');
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-
-  canvas.width  = W;
-  canvas.height = H;
-
-  engine = Engine.create({ gravity: { y: 1.2 } });
-  render = Render.create({
-    canvas,
-    engine,
-    options: {
-      width: W, height: H,
-      background: 'transparent',
-      wireframes: false,
-    },
-  });
-
-  // Invisible walls: ground at top of legend footer, left, right
-  const footerEl = document.getElementById('legend-footer');
-  const floorY = footerEl ? footerEl.getBoundingClientRect().top : H - 60;
-  const wall = { isStatic: true, render: { fillStyle: 'transparent' } };
-  const ground = Bodies.rectangle(W / 2, floorY + 25, W * 2, 50, wall);
-  const wallL  = Bodies.rectangle(-25,  H / 2, 50, H * 2, wall);
-  const wallR  = Bodies.rectangle(W + 25, H / 2, 50, H * 2, wall);
-  World.add(engine.world, [ground, wallL, wallR]);
-
-  Render.run(render);
-  runner = Runner.create();
-  Runner.run(runner, engine);
-
-  // Drop balls with staggered interval
-  NODES.forEach((node, i) => {
-    setTimeout(() => dropBall(node, i), i * 160);
-  });
-
-  // Sync DOM labels each physics frame
-  Events.on(engine, 'afterUpdate', syncLabels);
-}
-
-function dropBall(node, index) {
-  const W = window.innerWidth;
-  const x = W * 0.1 + Math.random() * W * 0.8;
-  const y = -node.radius * 2;
-
-  const body = Bodies.circle(x, y, node.radius, {
-    restitution: 0.25,
-    friction: 0.5,
-    frictionAir: 0.01,
-    render: { fillStyle: 'transparent' },
-    label: node.id,
-  });
-
-  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.05);
-  World.add(engine.world, body);
-  physBodies[index] = body;
-
-  const el = createBallLabel(node);
-  document.getElementById('ball-labels').appendChild(el);
-  labelEls[index] = el;
-}
-
-function createBallLabel(node) {
-  const el = document.createElement('div');
-  el.className = `ball-label color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
-  el.dataset.id = node.id;
-
-  const diameter = node.radius * 2;
-  el.style.width  = diameter + 'px';
-  el.style.height = diameter + 'px';
-  el.style.fontSize = Math.max(7, node.radius * 0.32) + 'px';
-
-  if (node.shape === 'diamond') {
-    const inner = document.createElement('div');
-    inner.className = 'label-inner';
-    inner.textContent = node.label;
-    el.appendChild(inner);
-  } else {
-    el.textContent = node.label;
-  }
-
-  el.addEventListener('click', () => onNodeClick(node.id));
-  el.addEventListener('touchend', (e) => { e.preventDefault(); onNodeClick(node.id); });
-
-  return el;
-}
-
-function syncLabels() {
-  physBodies.forEach((body, i) => {
-    if (!body || !labelEls[i]) return;
-    labelEls[i].style.left = body.position.x + 'px';
-    labelEls[i].style.top  = body.position.y + 'px';
-  });
-}
-
-// Start on DOMContentLoaded
-window.addEventListener('DOMContentLoaded', initPhysics);
-
-// ── GRAPH VIEW ────────────────────────────────────────────────────────────
-
-const SAT_ANGLES = [
-  -Math.PI / 2,
-  -Math.PI / 4,
-  0,
-  Math.PI / 4,
-  Math.PI / 2,
-  3 * Math.PI / 4,
-  Math.PI,
-  -3 * Math.PI / 4,
-];
-const SAT_RADIUS_DIST = 0.36;
-
-function onNodeClick(nodeId) {
-  const node = NODES.find(n => n.id === nodeId);
-  if (!node) return;
-
-  if (runner) Runner.stop(runner);
-
-  document.getElementById('screen-physics').classList.remove('active');
-  document.getElementById('screen-graph').classList.add('active');
-
-  renderGraph(node);
-}
-
-function renderGraph(node) {
-  const W = window.innerWidth;
-  const infoCardH = 90;
-  const graphH = window.innerHeight - infoCardH;
-
-  const cx = W / 2;
-  const cy = graphH * 0.42;
-
-  const svg = document.getElementById('graph-svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${graphH}`);
-  svg.innerHTML = '';
-
-  const related = EDGES.filter(e => e.from === node.id || e.to === node.id);
-
-  const seen = new Map();
-  related.forEach(e => {
-    const otherId = e.from === node.id ? e.to : e.from;
-    if (!seen.has(otherId)) seen.set(otherId, e);
-  });
-
-  const connectedIds = Array.from(seen.keys());
-  const satDist = Math.min(W, graphH) * SAT_RADIUS_DIST;
-
-  const angleStep = (2 * Math.PI) / Math.max(connectedIds.length, 1);
-  const startAngle = -Math.PI / 2;
-
-  connectedIds.forEach((otherId, i) => {
-    const angle = startAngle + i * angleStep;
-    const sx = cx + Math.cos(angle) * satDist;
-    const sy = cy + Math.sin(angle) * satDist;
-
-    const otherNode = NODES.find(n => n.id === otherId);
-    const edge = seen.get(otherId);
-    const col = COLORS[otherNode.color];
-
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', cx); line.setAttribute('y1', cy);
-    line.setAttribute('x2', sx); line.setAttribute('y2', sy);
-    line.setAttribute('stroke', col.bg);
-    line.setAttribute('stroke-width', '1.5');
-    line.setAttribute('stroke-dasharray', '5,4');
-    line.setAttribute('opacity', '0.4');
-    svg.appendChild(line);
-
-    createSatellite(otherNode, edge, sx, sy);
-  });
-
-  const centerEl = document.getElementById('center-node');
-  const centerColor = COLORS[node.color];
-  const centerSize = 72;
-  centerEl.style.width  = centerSize + 'px';
-  centerEl.style.height = centerSize + 'px';
-  centerEl.style.left   = cx + 'px';
-  centerEl.style.top    = cy + 'px';
-  centerEl.style.background = centerColor.bg;
-  centerEl.style.color      = centerColor.text;
-  centerEl.style.boxShadow  = `0 10px 32px ${centerColor.shadow}, inset 0 1px 0 rgba(255,255,255,0.2)`;
-  centerEl.style.fontSize   = '13px';
-  centerEl.textContent = node.label;
-
-  const nameEl  = document.getElementById('info-name');
-  const badgeEl = document.getElementById('info-badge');
-  const factEl  = document.getElementById('info-fact');
-  const descEl  = document.getElementById('info-desc');
-  const bubbleEl = document.getElementById('info-bubble');
-
-  nameEl.textContent  = node.label;
-  nameEl.style.color  = centerColor.bg;
-  badgeEl.textContent = node.category;
-  badgeEl.style.background = centerColor.badge.bg;
-  badgeEl.style.color      = centerColor.badge.text;
-  const det = DETAILS[node.id] || {};
-  descEl.textContent   = det.desc || '';
-  bubbleEl.textContent = det.bubble || '';
-  bubbleEl.style.borderLeftColor = centerColor.bg;
-  factEl.textContent  = FACTS[node.id] || '';
-  factEl.style.borderLeftColor = centerColor.bg;
-
-  renderMarket(node.id);
-  document.getElementById('info-card').scrollTop = 0;
-
-  if (node.id === 'stargate') {
-    nameEl.textContent = '★ Stargate (SPV)';
-    badgeEl.textContent = 'Joint Venture · Não é empresa operacional';
-  }
-
-  setTimeout(() => {
-    document.querySelectorAll('.satellite').forEach(s => s.classList.add('visible'));
-  }, 350);
-}
-
-function createSatellite(node, edge, x, y) {
-  const container = document.getElementById('satellites');
-  const wrap = document.createElement('div');
-  wrap.className = 'satellite';
-  wrap.style.left = x + 'px';
-  wrap.style.top  = y + 'px';
-
-  const size = Math.max(28, node.radius * 1.6);
-  const col  = COLORS[node.color];
-
-  const ball = document.createElement('div');
-  ball.className = `sat-ball color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
-  ball.style.width  = size + 'px';
-  ball.style.height = size + 'px';
-  ball.style.fontSize = Math.max(7, size * 0.26) + 'px';
-
-  if (node.shape === 'diamond') {
-    const inner = document.createElement('div');
-    inner.className = 'sat-inner';
-    inner.textContent = node.label;
-    ball.appendChild(inner);
-  } else {
-    ball.textContent = node.label;
-  }
-
-  ball.addEventListener('click', () => { clearGraph(); onNodeClick(node.id); });
-
-  const nameEl = document.createElement('div');
-  nameEl.className = 'sat-name';
-  nameEl.textContent = node.label;
-
-  const tagEl = document.createElement('div');
-  tagEl.className = `sat-tag ${edge.tag}`;
-  tagEl.textContent = edge.label + (edge.value !== 'n/d' ? ' · ' + edge.value : '');
-
-  wrap.appendChild(ball);
-  wrap.appendChild(nameEl);
-  wrap.appendChild(tagEl);
-  container.appendChild(wrap);
-}
-
-function clearGraph() {
-  document.getElementById('graph-svg').innerHTML = '';
-  document.getElementById('satellites').innerHTML = '';
-  document.getElementById('center-node').textContent = '';
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('back-btn').addEventListener('click', goBack);
-});
-
-function goBack() {
-  clearGraph();
-  document.getElementById('screen-graph').classList.remove('active');
-  document.getElementById('screen-physics').classList.add('active');
-
-  if (engine) {
-    Render.stop(render);
-    Runner.stop(runner);
-    World.clear(engine.world);
-    Engine.clear(engine);
-  }
-  physBodies = [];
-  labelEls   = [];
-  document.getElementById('ball-labels').innerHTML = '';
-
-  initPhysics();
-}
-
-// ── PAINEL DE RISCO (MINSKY) ───────────────────────────────────────────────
-
+// Dados do painel de risco
 // Posturas de Minsky posicionadas 0–100 (esquerda=Hedge/verde → direita=Ponzi/vermelho)
 const THERMOMETERS = [
   {
@@ -582,12 +289,644 @@ const ALERTS = [
 // Nível de preocupação global (0–100)
 const CONCERN = { value: 78, label: 'Elevado' };
 
+
+// ═════════════════════════════════════════════════════════════════════════
+//  INTERFACE
+// ═════════════════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FINE_POINTER  = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const NODE_BY_ID = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+// Altura real do rodapé → variável CSS usada por chão, card e painel
+function footerH() {
+  const f = $('legend-footer');
+  return f ? f.getBoundingClientRect().height : 0;
+}
+function syncLayoutVars() {
+  document.documentElement.style.setProperty('--footer-h', footerH() + 'px');
+}
+
+// Troca de tela: só uma ativa; as outras ficam inertes (teclado/leitor de tela)
+const SCREENS = { physics: 'screen-physics', graph: 'screen-graph', analysis: 'screen-analysis' };
+let currentScreen = 'physics';
+function showScreen(name) {
+  currentScreen = name;
+  Object.entries(SCREENS).forEach(([key, id]) => {
+    const el = $(id);
+    const on = key === name;
+    el.classList.toggle('active', on);
+    el.toggleAttribute('inert', !on);
+    el.setAttribute('aria-hidden', on ? 'false' : 'true');
+  });
+  if (name === 'physics') resumePhysics(); else pausePhysics();
+}
+
+// ═════════════════════════════════════════════════════════════════════════
+//  TELA 1 · FÍSICA
+// ═════════════════════════════════════════════════════════════════════════
+const { Engine, Runner, Bodies, Body, Composite, Events } = Matter;
+
+let engine = null, runner = null;
+let bodies = [], labelEls = [], radii = [];
+let timers = [];
+let hoverId = null;
+let drag = null;
+let interacted = false;
+let idleTimer = null;
+let canvasCtx = null, dpr = 1;
+let running = false;
+let webStart = Infinity;
+
+// Escala das bolas: cresce com a tela (projetor) sem sumir no celular
+function ballScale(W, H) {
+  return Math.min(3, Math.max(1.3, Math.min(W / 280, H / 330)));
+}
+function nodeRadius(node, s) {
+  const fit = node.label.length * 4.1;       // raio mínimo p/ o nome caber a 12px
+  return Math.max(node.radius * s, fit, 22);
+}
+function labelFont(label, r) {
+  return Math.max(12, Math.min(r * 0.34, (1.75 * r) / (label.length * 0.6), 30));
+}
+
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+function teardownPhysics() {
+  clearTimers();
+  stopIdle();
+  if (runner) Runner.stop(runner);
+  running = false;
+  if (engine) { Composite.clear(engine.world, false); Engine.clear(engine); }
+  engine = runner = null;
+  bodies = []; labelEls = []; radii = [];
+  $('ball-labels').innerHTML = '';
+  hoverId = null; drag = null;
+  drawThreads();
+}
+
+function sizeCanvas() {
+  const c = $('physics-canvas');
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = innerWidth * dpr;
+  c.height = innerHeight * dpr;
+  canvasCtx = c.getContext('2d');
+  canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function initPhysics() {
+  teardownPhysics();
+  syncLayoutVars();
+  sizeCanvas();
+
+  const W = innerWidth, H = innerHeight;
+  const floorY = H - footerH();
+  engine = Engine.create({ gravity: { y: 1.2 } });
+
+  const wall = { isStatic: true, label: 'wall', friction: 0.3 };
+  Composite.add(engine.world, [
+    Bodies.rectangle(W / 2, floorY + 50, W * 3, 100, { ...wall, label: 'ground' }),
+    Bodies.rectangle(-50, H / 2, 100, H * 4, wall),
+    Bodies.rectangle(W + 50, H / 2, 100, H * 4, wall),
+  ]);
+
+  const s = ballScale(W, H);
+  NODES.forEach((node, i) => { radii[i] = nodeRadius(node, s); });
+
+  Events.on(engine, 'afterUpdate', onAfterUpdate);
+  Events.on(engine, 'collisionStart', onCollision);
+
+  if (REDUCE_MOTION) {
+    // Sem queda: as bolas já aparecem assentadas
+    NODES.forEach((node, i) => addBall(node, i, radii[i], W * (0.08 + 0.84 * (i / NODES.length)), floorY - 200 - (i % 3) * 80));
+    for (let k = 0; k < 500; k++) Engine.update(engine, 1000 / 60);
+    syncLabels();
+    labelEls.forEach(el => el.classList.add('in'));
+    webStart = 0;
+    showHint();
+  } else {
+    // Bolas maiores primeiro, em leve cascata
+    const order = NODES.map((n, i) => i).sort((a, b) => radii[b] - radii[a]);
+    order.forEach((i, k) => {
+      timers.push(setTimeout(() => addBall(NODES[i], i, radii[i]), 200 + k * 150));
+    });
+    timers.push(setTimeout(showHint, 200 + order.length * 150 + 700));
+    webStart = performance.now() + 200 + order.length * 150 + 900;
+  }
+
+  runner = Runner.create();
+  if (currentScreen === 'physics') { Runner.run(runner, engine); running = true; }
+  startIdle();
+}
+
+function addBall(node, i, r, x, y) {
+  if (!engine) return;
+  const W = innerWidth;
+  x = x ?? (r + Math.random() * Math.max(1, W - 2 * r));
+  y = y ?? (-r - Math.random() * 80);
+
+  const body = Bodies.circle(x, y, r, {
+    restitution: 0.42,
+    friction: 0.25,
+    frictionAir: 0.012,
+    label: node.id,
+  });
+  Body.setVelocity(body, { x: (Math.random() - 0.5) * 4, y: 3 });
+  Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.1);
+  Composite.add(engine.world, body);
+  bodies[i] = body;
+
+  const el = createBallLabel(node, r);
+  $('ball-labels').appendChild(el);
+  labelEls[i] = el;
+  el.style.transform = `translate3d(${x - r}px, ${y - r}px, 0)`;
+  requestAnimationFrame(() => el.classList.add('in'));
+}
+
+function createBallLabel(node, r) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'ball';
+  el.dataset.id = node.id;
+  el.setAttribute('aria-label', `${node.label} — ${node.category}. Abrir conexões`);
+  el.style.width = el.style.height = (r * 2) + 'px';
+
+  const face = document.createElement('span');
+  face.className = `ball-face color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
+  face.style.fontSize = labelFont(node.label, r) + 'px';
+
+  const text = document.createElement('span');
+  text.className = 'ball-text';
+  text.textContent = node.label;
+  face.appendChild(text);
+  el.appendChild(face);
+
+  // Teclado (Enter/Espaço) → click com detail 0
+  el.addEventListener('click', e => { if (e.detail === 0) onNodeClick(node.id); });
+  el.addEventListener('pointerdown', e => startDrag(e, node.id));
+  el.addEventListener('pointerenter', () => { if (FINE_POINTER) setHover(node.id); });
+  el.addEventListener('pointerleave', () => { if (FINE_POINTER && !drag) setHover(null); });
+  el.addEventListener('focus', () => setHover(node.id));
+  el.addEventListener('blur', () => setHover(null));
+  return el;
+}
+
+// Inclinação do texto proporcional ao giro (só enquanto rola; parado = reto)
+function syncLabels() {
+  for (let i = 0; i < bodies.length; i++) {
+    const b = bodies[i], el = labelEls[i];
+    if (!b || !el) continue;
+    const r = radii[i];
+    const tilt = Math.max(-22, Math.min(22, b.angularVelocity * 260));
+    el.style.transform = `translate3d(${b.position.x - r}px, ${b.position.y - r}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+  }
+}
+
+function onAfterUpdate() {
+  if (drag && drag.moved) {
+    const b = bodies[drag.i];
+    if (b) {
+      const vx = (drag.x - drag.ox - b.position.x) * 0.3;
+      const vy = (drag.y - drag.oy - b.position.y) * 0.3;
+      Body.setVelocity(b, { x: vx, y: vy });
+      Body.setAngularVelocity(b, vx * 0.01);
+    }
+  }
+  syncLabels();
+  drawThreads();
+}
+
+// "Squash" quando a bola bate forte no chão ou em outra bola
+function onCollision(evt) {
+  evt.pairs.forEach(p => {
+    [p.bodyA, p.bodyB].forEach(b => {
+      const i = NODES.findIndex(n => n.id === b.label);
+      if (i < 0 || !labelEls[i]) return;
+      if (b.speed < 4.5) return;
+      const face = labelEls[i].firstChild;
+      face.classList.remove('squash');
+      void face.offsetWidth;          // reinicia a animação
+      face.classList.add('squash');
+    });
+  });
+}
+
+// ── Teia de conexões ao passar o mouse (prévia da tela 2) ──
+function setHover(id) {
+  hoverId = id;
+  const related = new Set(id ? [id] : []);
+  if (id) EDGES.forEach(e => {
+    if (e.from === id) related.add(e.to);
+    if (e.to === id) related.add(e.from);
+  });
+  labelEls.forEach(el => {
+    if (!el) return;
+    el.classList.toggle('dim', !!id && !related.has(el.dataset.id));
+    el.classList.toggle('linked', !!id && related.has(el.dataset.id) && el.dataset.id !== id);
+  });
+  if (!running) drawThreads();
+}
+
+function drawThreads() {
+  if (!canvasCtx) return;
+  const ctx = canvasCtx;
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  if (currentScreen !== 'physics') return;
+
+  const now = performance.now();
+  const ramp = REDUCE_MOTION ? 1 : Math.max(0, Math.min(1, (now - webStart) / 1200));
+  if (ramp <= 0 && !hoverId) return;
+
+  const idx = {};
+  NODES.forEach((n, i) => { idx[n.id] = i; });
+  const pairSeen = {};
+
+  EDGES.forEach((e, ei) => {
+    const A = bodies[idx[e.from]], B = bodies[idx[e.to]];
+    if (!A || !B) return;
+    const a = A.position, b = B.position;
+    const key = [e.from, e.to].sort().join('|');
+    const k = pairSeen[key] = (pairSeen[key] || 0) + 1;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const cx = (a.x + b.x) / 2;
+    const cy = Math.min(a.y, b.y) - (0.32 * d + 24) - (k - 1) * 30;
+
+    const involved = hoverId && (e.from === hoverId || e.to === hoverId);
+    const faded = hoverId && !involved;
+    const col = COLORS[NODE_BY_ID[e.from].color].bg;
+    const lineA = involved ? 0.85 : faded ? 0.04 : 0.22 * ramp;
+    const dotA  = involved ? 1    : faded ? 0.06 : 0.75 * ramp;
+
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = lineA;
+    ctx.lineWidth = involved ? 2.5 : 1.5;
+    if (involved) { ctx.setLineDash([7, 6]); ctx.lineDashOffset = -(now / 40) % 13; }
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.quadraticCurveTo(cx, cy, b.x, b.y);
+    ctx.stroke();
+
+    // "dinheiro" correndo de quem paga para quem recebe
+    if (!REDUCE_MOTION) {
+      ctx.setLineDash([]);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = dotA;
+      const n = involved ? 3 : 1;
+      for (let q = 0; q < n; q++) {
+        const t = ((now / 2800) + ei * 0.137 + q / n) % 1;
+        const u = 1 - t;
+        const px = u * u * a.x + 2 * u * t * cx + t * t * b.x;
+        const py = u * u * a.y + 2 * u * t * cy + t * t * b.y;
+        ctx.beginPath();
+        ctx.arc(px, py, involved ? 4.5 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+}
+
+// ── Arrastar e arremessar ──
+function startDrag(e, id) {
+  if (e.button !== undefined && e.button !== 0) return;
+  const i = NODES.findIndex(n => n.id === id);
+  const b = bodies[i];
+  if (!b) return;
+  drag = { i, id, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
+           ox: e.clientX - b.position.x, oy: e.clientY - b.position.y, moved: false, pid: e.pointerId };
+  e.currentTarget.setPointerCapture(e.pointerId);
+  noteInteraction();
+}
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.moved && Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 7) {
+    drag.moved = true;
+    labelEls[drag.i]?.classList.add('dragging');
+  }
+});
+document.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag;
+  drag = null;
+  labelEls[d.i]?.classList.remove('dragging');
+  if (!d.moved) onNodeClick(d.id);
+});
+document.addEventListener('pointercancel', () => {
+  if (drag) labelEls[drag.i]?.classList.remove('dragging');
+  drag = null;
+});
+
+// ── Toque no vazio: onda que empurra as bolas próximas ──
+function ripple(x, y) {
+  noteInteraction();
+  const dot = document.createElement('span');
+  dot.className = 'ripple';
+  dot.style.left = x + 'px';
+  dot.style.top = y + 'px';
+  $('ball-labels').appendChild(dot);
+  setTimeout(() => dot.remove(), 700);
+  if (REDUCE_MOTION) return;
+  bodies.forEach(b => {
+    if (!b) return;
+    const dx = b.position.x - x, dy = b.position.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d > 260) return;
+    const k = (1 - d / 260) * 14;
+    Body.setVelocity(b, { x: b.velocity.x + (dx / (d || 1)) * k, y: b.velocity.y - Math.abs(k) * 0.9 });
+  });
+}
+
+// ── Vida em repouso: de tempos em tempos uma bola dá um pulinho ──
+function startIdle() {
+  stopIdle();
+  if (REDUCE_MOTION) return;
+  idleTimer = setInterval(() => {
+    if (currentScreen !== 'physics' || drag || hoverId || document.hidden) return;
+    const live = bodies.filter(Boolean);
+    if (!live.length) return;
+    const b = live[Math.floor(Math.random() * live.length)];
+    if (b.speed > 0.3) return;
+    Body.setVelocity(b, { x: (Math.random() - 0.5) * 2, y: -4 - Math.random() * 3 });
+  }, 3800);
+}
+function stopIdle() { if (idleTimer) clearInterval(idleTimer); idleTimer = null; }
+
+function pausePhysics() {
+  if (runner && running) Runner.stop(runner);
+  running = false;
+  if (hoverId) setHover(null);
+}
+function resumePhysics() {
+  if (!engine || !runner || running) return;
+  Runner.run(runner, engine);
+  running = true;
+}
+
+// ── Dica ──
+function showHint() {
+  const h = $('hint');
+  h.textContent = FINE_POINTER
+    ? 'clique em uma empresa · arraste as bolas · clique no vazio'
+    : 'toque em uma empresa · arraste as bolas';
+  if (!interacted) h.classList.add('show');
+}
+function noteInteraction() {
+  interacted = true;
+  $('hint').classList.remove('show');
+}
+
+// ═════════════════════════════════════════════════════════════════════════
+//  TELA 2 · GRAFO
+// ═════════════════════════════════════════════════════════════════════════
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let currentNodeId = null;
+let _lastOpened = null;
+
+function onNodeClick(nodeId) {
+  const node = NODE_BY_ID[nodeId];
+  if (!node) return;
+  noteInteraction();
+  const fromGraph = currentScreen === 'graph';
+  if (!fromGraph) _lastOpened = nodeId;
+  if (!fromGraph) history.pushState({ screen: 'graph', id: nodeId }, '', '#company=' + nodeId);
+  else history.replaceState({ screen: 'graph', id: nodeId }, '', '#company=' + nodeId);
+
+  if (fromGraph && !REDUCE_MOTION) {
+    $('graph-container').classList.add('leaving');
+    setTimeout(() => { $('graph-container').classList.remove('leaving'); openGraph(node); }, 200);
+  } else {
+    openGraph(node);
+  }
+}
+
+function openGraph(node) {
+  currentNodeId = node.id;
+  showScreen('graph');
+  fillInfoCard(node);
+  renderGraph(node);
+  const card = $('info-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  $('back-btn').focus({ preventScroll: true });
+}
+
+function fillInfoCard(node) {
+  const centerColor = COLORS[node.color];
+  const nameEl = $('info-name'), badgeEl = $('info-badge');
+  nameEl.textContent = node.label;
+  nameEl.style.color = centerColor.bg;
+  badgeEl.textContent = node.category;
+  badgeEl.style.background = centerColor.badge.bg;
+  badgeEl.style.color = centerColor.badge.text;
+  const det = DETAILS[node.id] || {};
+  $('info-desc').textContent = det.desc || '';
+  $('info-bubble').textContent = det.bubble || '';
+  $('info-bubble').style.borderLeftColor = centerColor.bg;
+  $('info-fact').textContent = FACTS[node.id] || '';
+  $('info-fact').style.borderLeftColor = centerColor.bg;
+  renderEdgeList(node.id);
+  renderMarket(node.id);
+  $('info-card').scrollTop = 0;
+
+  if (node.id === 'stargate') {
+    nameEl.textContent = '★ Stargate (SPV)';
+    badgeEl.textContent = 'Joint Venture · Não é empresa operacional';
+  }
+}
+
+function renderEdgeList(id) {
+  const list = EDGES.filter(e => e.from === id || e.to === id);
+  $('info-edges-label').textContent = `Conexões (${list.length})`;
+  $('info-edges').innerHTML = list.map(e => {
+    const out = e.from === id;
+    const other = NODE_BY_ID[out ? e.to : e.from].label;
+    return `
+      <li class="edge-row">
+        <span class="edge-dir" aria-label="${out ? 'sai para' : 'vem de'}">${out ? '→' : '←'}</span>
+        <div class="edge-main">
+          <div class="edge-top"><strong>${NODE_BY_ID[e.from].label} → ${NODE_BY_ID[e.to].label}</strong><span class="sat-tag ${e.tag}">${e.label}</span></div>
+          <div class="edge-meta">${e.value !== 'n/d' ? `<b>${e.value}</b> · ` : ''}${e.date} · ${e.source}</div>
+        </div>
+      </li>`;
+  }).join('');
+}
+
+function renderGraph(node) {
+  const W = innerWidth;
+  const card = $('info-card');
+  const cardTop = card.getBoundingClientRect().top || innerHeight * 0.6;
+  const top = 64;
+  const graphH = Math.max(220, cardTop - top - 8);
+  const cx = W / 2;
+  const cy = top + graphH / 2;
+
+  const svg = $('graph-svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${innerHeight}`);
+  svg.innerHTML = '';
+  $('satellites').innerHTML = '';
+
+  // Todas as arestas, agrupadas por empresa conectada
+  const byOther = new Map();
+  EDGES.forEach(e => {
+    if (e.from !== node.id && e.to !== node.id) return;
+    const other = e.from === node.id ? e.to : e.from;
+    if (!byOther.has(other)) byOther.set(other, []);
+    byOther.get(other).push(e);
+  });
+  const others = Array.from(byOther.keys());
+
+  const satScale = Math.min(1.6, Math.max(1, Math.min(W, graphH) / 420));
+  const centerSize = Math.round(76 * satScale);
+  const compact = W < 600;
+  const satDist = Math.max(centerSize * 0.9 + 40, Math.min(W * 0.42, graphH * 0.5 - 46) - 10);
+  const satDistX = compact ? W * 0.34 : satDist;
+  const satDistY = compact ? Math.max(centerSize * 0.9 + 30, graphH * 0.5 - 52) : satDist * 0.92;
+
+  // Marcadores de seta (um por cor)
+  const defs = document.createElementNS(SVG_NS, 'defs');
+  Object.entries(COLORS).forEach(([key, c]) => {
+    const m = document.createElementNS(SVG_NS, 'marker');
+    m.setAttribute('id', 'arrow-' + key);
+    m.setAttribute('viewBox', '0 0 10 10');
+    m.setAttribute('refX', '9'); m.setAttribute('refY', '5');
+    m.setAttribute('markerWidth', '7'); m.setAttribute('markerHeight', '7');
+    m.setAttribute('orient', 'auto-start-reverse');
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', 'M0 0L10 5L0 10z');
+    p.setAttribute('fill', c.bg);
+    m.appendChild(p);
+    defs.appendChild(m);
+  });
+  svg.appendChild(defs);
+
+  const step = (2 * Math.PI) / Math.max(others.length, 1);
+  others.forEach((otherId, i) => {
+    const angle = -Math.PI / 2 + i * step;
+    const ux = Math.cos(angle), uy = Math.sin(angle);
+    const sx = cx + ux * satDistX;
+    const sy = cy + uy * satDistY;
+    const otherNode = NODE_BY_ID[otherId];
+    const edges = byOther.get(otherId);
+    const satSize = Math.round(Math.max(48, otherNode.label.length * 7.4 + 8, Math.min(84, otherNode.radius * 1.9 * satScale)));
+
+    // Uma linha por relação, com deslocamento lateral e fluxo animado (pagador → recebedor)
+    edges.forEach((e, k) => {
+      const off = (k - (edges.length - 1) / 2) * 9;
+      const nx = -uy * off, ny = ux * off;
+      const startOut = centerSize / 2 + 6, startIn = satSize / 2 + 8;
+      const p1 = { x: cx + ux * startOut + nx, y: cy + uy * startOut + ny };
+      const p2 = { x: sx - ux * startIn + nx, y: sy - uy * startIn + ny };
+      const [a, b] = e.from === node.id ? [p1, p2] : [p2, p1];
+      const col = COLORS[NODE_BY_ID[e.from].color];
+      const colorKey = NODE_BY_ID[e.from].color;
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+      line.setAttribute('stroke', col.bg);
+      line.setAttribute('marker-end', `url(#arrow-${colorKey})`);
+      line.setAttribute('class', 'flow-line');
+      line.style.animationDelay = (120 + i * 70) + 'ms, ' + (120 + i * 70) + 'ms';
+      svg.appendChild(line);
+    });
+
+    createSatellite(otherNode, edges, node.id, sx, sy, satSize, cx - sx, cy - sy, i, compact);
+  });
+
+  const centerEl = $('center-node');
+  const centerColor = COLORS[node.color];
+  centerEl.className = node.shape === 'diamond' ? 'diamond' : '';
+  centerEl.style.width = centerEl.style.height = centerSize + 'px';
+  centerEl.style.left = cx + 'px';
+  centerEl.style.top = cy + 'px';
+  centerEl.style.marginLeft = centerEl.style.marginTop = (-centerSize / 2) + 'px';
+  centerEl.style.background = centerColor.bg;
+  centerEl.style.color = centerColor.text;
+  centerEl.style.boxShadow = `0 10px 32px ${centerColor.shadow}, inset 0 1px 0 rgba(255,255,255,0.2)`;
+  centerEl.style.fontSize = Math.max(14, Math.min(22, centerSize * 0.2)) + 'px';
+  centerEl.innerHTML = '';
+  const t = document.createElement('span');
+  t.textContent = node.label;
+  centerEl.appendChild(t);
+  centerEl.classList.remove('pop'); void centerEl.offsetWidth; centerEl.classList.add('pop');
+}
+
+function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) {
+  const wrap = document.createElement('div');
+  wrap.className = 'satellite';
+  wrap.style.left = x + 'px';
+  wrap.style.top = y + 'px';
+  wrap.style.setProperty('--dx', dx + 'px');
+  wrap.style.setProperty('--dy', dy + 'px');
+  wrap.style.animationDelay = (80 + i * 70) + 'ms';
+
+  const ball = document.createElement('button');
+  ball.type = 'button';
+  ball.className = `sat-ball color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
+  ball.style.width = ball.style.height = size + 'px';
+  ball.style.fontSize = Math.max(12, Math.min(15, (0.86 * size) / (node.label.length * 0.62))) + 'px';
+  ball.setAttribute('aria-label', `${node.label}: abrir conexões`);
+  const inner = document.createElement('span');
+  inner.className = 'sat-inner';
+  inner.textContent = node.label;
+  ball.appendChild(inner);
+  ball.addEventListener('click', () => onNodeClick(node.id));
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'sat-name';
+  nameEl.textContent = node.label;
+
+  wrap.appendChild(ball);
+  wrap.appendChild(nameEl);
+
+  if (compact) {
+    // Celular: uma tag curta por satélite; valores, datas e fontes ficam na lista do card
+    const tagEl = document.createElement('div');
+    tagEl.className = `sat-tag ${edges[0].tag}`;
+    tagEl.textContent = edges.map(e => (e.from === centerId ? '→ ' : '← ') + e.label).join(' · ');
+    wrap.appendChild(tagEl);
+    $('satellites').appendChild(wrap);
+    return;
+  }
+  edges.forEach(edge => {
+    const tagEl = document.createElement('div');
+    tagEl.className = `sat-tag ${edge.tag}`;
+    const arrow = edge.from === centerId ? '→ ' : '← ';
+    tagEl.textContent = arrow + edge.label + (edge.value !== 'n/d' ? ' · ' + edge.value : '');
+    tagEl.title = `${NODE_BY_ID[edge.from].label} → ${NODE_BY_ID[edge.to].label} · ${edge.date} · ${edge.source}`;
+    wrap.appendChild(tagEl);
+  });
+  $('satellites').appendChild(wrap);
+}
+
+function clearGraph() {
+  $('graph-svg').innerHTML = '';
+  $('satellites').innerHTML = '';
+  $('center-node').textContent = '';
+}
+
+function goBack() {
+  if (history.state && history.state.screen) { history.back(); return; }
+  backToPhysics();
+}
+function backToPhysics() {
+  closeDrawer();
+  clearGraph();
+  currentNodeId = null;
+  showScreen('physics');
+  const el = labelEls.find(l => l && l.dataset.id === lastOpenedId());
+  if (el) el.focus({ preventScroll: true });
+}
+function lastOpenedId() { return _lastOpened; }
+
+// ═════════════════════════════════════════════════════════════════════════
+//  TELA 3 · PAINEL DE RISCO (animações de entrada)
+// ═════════════════════════════════════════════════════════════════════════
 function lerpColor(t) {
-  // t 0→1 : verde → amber → vermelho
   const stops = [
-    { t: 0.0, c: [34, 197, 94]  },  // verde
-    { t: 0.5, c: [255, 186, 65] },  // amber
-    { t: 1.0, c: [239, 68, 68]  },  // vermelho
+    { t: 0.0, c: [34, 197, 94]  },
+    { t: 0.5, c: [255, 186, 65] },
+    { t: 1.0, c: [239, 68, 68]  },
   ];
   let a = stops[0], b = stops[stops.length - 1];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -600,51 +939,60 @@ function lerpColor(t) {
 }
 
 function renderConcernGauge() {
-  const el = document.getElementById('concern-gauge');
+  const el = $('concern-gauge');
   const v = CONCERN.value;
   const W = 240, H = 132, cx = W / 2, cy = 118, r = 92;
-  const start = Math.PI, end = 2 * Math.PI;          // semicírculo superior
-  const ang = start + (end - start) * (v / 100);
-  const nx = cx + Math.cos(ang) * r;
-  const ny = cy + Math.sin(ang) * r;
+  const start = Math.PI, end = 2 * Math.PI;
   const col = lerpColor(v / 100);
-
   const arc = (a0, a1, color, width) => {
     const x0 = cx + Math.cos(a0) * r, y0 = cy + Math.sin(a0) * r;
     const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
-    const large = (a1 - a0) > Math.PI ? 1 : 0;
-    return `<path d="M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+    return `<path d="M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   };
-
+  const deg = (v / 100) * 180;
   el.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" class="gauge-svg">
+    <svg viewBox="0 0 ${W} ${H}" class="gauge-svg" role="img" aria-label="Nível de preocupação ${v} de 100">
       ${arc(start, start + (end - start) * 0.33, '#22C55E', 13)}
       ${arc(start + (end - start) * 0.33, start + (end - start) * 0.66, '#FFBA41', 13)}
       ${arc(start + (end - start) * 0.66, end, '#EF4444', 13)}
-      <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/>
+      <g class="gauge-needle" style="--deg:${deg}deg; transform-origin:${cx}px ${cy}px">
+        <line x1="${cx}" y1="${cy}" x2="${cx - r}" y2="${cy}" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/>
+      </g>
       <circle cx="${cx}" cy="${cy}" r="6" fill="#1a1a1a"/>
     </svg>
     <div class="gauge-readout">
-      <span class="gauge-value" style="color:${col}">${v}<small>/100</small></span>
+      <span class="gauge-value" style="color:${col}"><span id="gauge-num">${REDUCE_MOTION ? v : 0}</span><small>/100</small></span>
       <span class="gauge-label" style="color:${col}">${CONCERN.label}</span>
     </div>`;
+  countUp($('gauge-num'), v, 1100);
+}
+
+function countUp(el, to, ms) {
+  if (REDUCE_MOTION || !el) return;
+  const t0 = performance.now();
+  const tick = now => {
+    const k = Math.min(1, (now - t0) / ms);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(to * e);
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 function renderThermometers() {
-  const wrap = document.getElementById('thermometers');
-  wrap.innerHTML = THERMOMETERS.map(t => {
+  $('thermometers').innerHTML = THERMOMETERS.map((t, i) => {
     const col = lerpColor(t.value / 100);
     return `
-      <div class="thermo-card">
+      <div class="thermo-card reveal" style="animation-delay:${150 + i * 90}ms">
         <div class="thermo-head">
           <div>
             <div class="thermo-title">${t.title}</div>
             <div class="thermo-sub">${t.sub}</div>
           </div>
-          <div class="thermo-posture" style="background:${col}1a; color:${col}">${t.posture}</div>
+          <div class="thermo-posture" style="background:${col}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${col}">${t.posture}</div>
         </div>
         <div class="thermo-track">
-          <div class="thermo-marker" style="left:${t.value}%">
+          <div class="thermo-marker" style="--pos:${t.value}%; animation-delay:${350 + i * 90}ms">
             <div class="thermo-bubble" style="background:${col}">${t.value}</div>
             <div class="thermo-pointer" style="border-top-color:${col}"></div>
           </div>
@@ -658,59 +1006,59 @@ function renderThermometers() {
 }
 
 function renderConcentration() {
-  const wrap = document.getElementById('concentration-bars');
-  wrap.innerHTML = CONCENTRATION.map(c => {
+  $('concentration-bars').innerHTML = CONCENTRATION.map((c, i) => {
     const col = lerpColor(c.share / 100);
     return `
       <div class="conc-row">
         <div class="conc-top">
           <span class="conc-label">${c.label}</span>
-          <span class="conc-share" style="color:${col}">${c.share}%</span>
+          <span class="conc-share">${c.share}%</span>
         </div>
-        <div class="conc-track"><div class="conc-fill" style="width:${c.share}%; background:${col}"></div></div>
+        <div class="conc-track"><div class="conc-fill" style="--w:${c.share}%; background:${col}; animation-delay:${200 + i * 90}ms"></div></div>
         <div class="conc-leader">${c.leader}</div>
       </div>`;
   }).join('');
 }
 
 function renderAlerts() {
-  const wrap = document.getElementById('alerts-list');
   const COL = { alto: '#EF4444', medio: '#FFBA41', baixo: '#22C55E' };
   const TXT = { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' };
-  wrap.innerHTML = ALERTS.map(a => `
-    <div class="alert-card" style="border-left-color:${COL[a.level]}">
+  $('alerts-list').innerHTML = ALERTS.map((a, i) => `
+    <div class="alert-card reveal" style="border-left-color:${COL[a.level]}; animation-delay:${250 + i * 70}ms">
       <div class="alert-top">
         <span class="alert-title">${a.title}</span>
-        <span class="alert-badge" style="background:${COL[a.level]}1a; color:${COL[a.level]}">${TXT[a.level]}</span>
+        <span class="alert-badge" style="background:${COL[a.level]}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${COL[a.level]}">${TXT[a.level]}</span>
       </div>
       <div class="alert-desc">${a.desc}</div>
     </div>`).join('');
 }
 
-function openAnalysis() {
+function openAnalysis(push = true) {
   closeDrawer();
-  document.getElementById('screen-physics').classList.remove('active');
-  document.getElementById('screen-graph').classList.remove('active');
-  document.getElementById('screen-analysis').classList.add('active');
+  noteInteraction();
+  if (push) history.pushState({ screen: 'analysis' }, '', '#analysis');
+  showScreen('analysis');
   renderConcernGauge();
   renderThermometers();
   renderConcentration();
   renderAlerts();
+  $('analysis-scroll').scrollTop = 0;
+  $('analysis-title').focus({ preventScroll: true });
 }
 
 function closeAnalysis() {
-  document.getElementById('screen-analysis').classList.remove('active');
-  document.getElementById('screen-physics').classList.add('active');
+  if (history.state && history.state.screen) { history.back(); return; }
+  showScreen('physics');
 }
 
-// ── MENU LATERAL (DRAWER) ──────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════
+//  MENU LATERAL
+// ═════════════════════════════════════════════════════════════════════════
 function buildDrawer() {
-  const wrap = document.getElementById('drawer-companies');
+  const wrap = $('drawer-companies');
   const groups = [];
   const seen = new Set();
-  NODES.forEach(n => {
-    if (!seen.has(n.category)) { seen.add(n.category); groups.push(n.category); }
-  });
+  NODES.forEach(n => { if (!seen.has(n.category)) { seen.add(n.category); groups.push(n.category); } });
   wrap.innerHTML = groups.map(cat => {
     const items = NODES.filter(n => n.category === cat).map(n => `
       <button class="drawer-company" data-id="${n.id}">
@@ -718,52 +1066,79 @@ function buildDrawer() {
       </button>`).join('');
     return `<div class="drawer-group-title">${cat}</div>${items}`;
   }).join('');
-
   wrap.querySelectorAll('.drawer-company').forEach(btn => {
-    btn.addEventListener('click', () => openCompany(btn.dataset.id));
+    btn.addEventListener('click', () => { closeDrawer(); onNodeClick(btn.dataset.id); });
   });
 }
 
 function openDrawer() {
-  document.getElementById('drawer').classList.add('open');
-  document.getElementById('drawer-backdrop').classList.add('open');
+  $('drawer').classList.add('open');
+  $('drawer-backdrop').classList.add('open');
+  $('drawer').removeAttribute('inert');
+  $('drawer-home').focus({ preventScroll: true });
 }
-
 function closeDrawer() {
-  document.getElementById('drawer').classList.remove('open');
-  document.getElementById('drawer-backdrop').classList.remove('open');
+  $('drawer').classList.remove('open');
+  $('drawer-backdrop').classList.remove('open');
+  $('drawer').setAttribute('inert', '');
 }
 
-function openCompany(id) {
-  closeDrawer();
-  document.getElementById('screen-analysis').classList.remove('active');
-  // garante estado de física/grafo correto antes de abrir o grafo
-  if (!document.getElementById('screen-physics').classList.contains('active') &&
-      !document.getElementById('screen-graph').classList.contains('active')) {
-    document.getElementById('screen-physics').classList.add('active');
-  }
-  onNodeClick(id);
+// ═════════════════════════════════════════════════════════════════════════
+//  INICIALIZAÇÃO
+// ═════════════════════════════════════════════════════════════════════════
+function routeFromState(state) {
+  if (state && state.screen === 'graph' && NODE_BY_ID[state.id]) { openGraph(NODE_BY_ID[state.id]); return; }
+  if (state && state.screen === 'analysis') { openAnalysis(false); return; }
+  backToPhysics();
 }
+
+window.addEventListener('popstate', e => routeFromState(e.state));
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('drawer').classList.contains('open')) { closeDrawer(); $('menu-btn').focus(); return; }
+  if (currentScreen === 'graph') goBack();
+  else if (currentScreen === 'analysis') closeAnalysis();
+});
+
+let resizeT = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    syncLayoutVars();
+    initPhysics();
+    if (currentScreen === 'graph' && currentNodeId) renderGraph(NODE_BY_ID[currentNodeId]);
+  }, 220);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   buildDrawer();
-  document.getElementById('analysis-btn').addEventListener('click', openAnalysis);
-  document.getElementById('analysis-back-btn').addEventListener('click', closeAnalysis);
-  document.getElementById('menu-btn').addEventListener('click', openDrawer);
-  document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
-  document.getElementById('drawer-home').addEventListener('click', () => {
-    closeDrawer();
-    const graphActive = document.getElementById('screen-graph').classList.contains('active');
-    if (graphActive) { goBack(); return; }
-    document.getElementById('screen-analysis').classList.remove('active');
-    document.getElementById('screen-physics').classList.add('active');
-  });
-  document.getElementById('drawer-analysis').addEventListener('click', openAnalysis);
+  closeDrawer();
+  showScreen('physics');
+  initPhysics();
 
+  // Toque/clique no vazio da tela 1 → onda
+  $('screen-physics').addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    ripple(e.clientX, e.clientY);
+  });
+
+  $('back-btn').addEventListener('click', goBack);
+  $('analysis-btn').addEventListener('click', () => openAnalysis());
+  $('analysis-back-btn').addEventListener('click', closeAnalysis);
+  $('menu-btn').addEventListener('click', openDrawer);
+  $('drawer-backdrop').addEventListener('click', closeDrawer);
+  $('drawer-home').addEventListener('click', () => {
+    closeDrawer();
+    if (currentScreen === 'physics') return;
+    if (history.state && history.state.screen) history.back(); else backToPhysics();
+  });
+  $('drawer-analysis').addEventListener('click', () => openAnalysis());
+
+  // Links diretos: #analysis, #menu, #company=<id>
   const h = location.hash;
-  setTimeout(() => {
-    if (h === '#analysis') openAnalysis();
-    else if (h === '#menu') openDrawer();
-    else if (h.startsWith('#company=')) openCompany(h.slice('#company='.length));
-  }, 0);
+  history.replaceState({}, '', location.pathname);
+  if (h === '#analysis') openAnalysis();
+  else if (h === '#menu') openDrawer();
+  else if (h.startsWith('#company=')) onNodeClick(h.slice('#company='.length));
 });
