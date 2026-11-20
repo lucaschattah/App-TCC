@@ -14,7 +14,53 @@
     <canvas id="physics-canvas"></canvas>
     <!-- overlay de labels das bolas (DOM, posicionado sobre canvas) -->
     <div id="ball-labels"></div>
+    <button class="menu-btn" id="menu-btn" aria-label="abrir menu">
+      <span></span><span></span><span></span>
+    </button>
+    <button class="analysis-btn" id="analysis-btn">
+      <span class="analysis-btn-dot"></span> painel de risco
+    </button>
     <div class="hint">toque em uma empresa</div>
+  </div>
+
+  <!-- Tela 3: painel de análise de risco -->
+  <div id="screen-analysis" class="screen">
+    <button class="back-btn" id="analysis-back-btn">← voltar</button>
+    <div id="analysis-scroll">
+      <header class="an-header">
+        <h1>Painel de Risco Sistêmico</h1>
+        <p>Hipótese de Instabilidade Financeira de Minsky aplicada ao ecossistema de IA</p>
+      </header>
+
+      <!-- Nível de preocupação global -->
+      <section class="an-section">
+        <div class="an-section-title">Nível de preocupação global</div>
+        <div id="concern-gauge"></div>
+      </section>
+
+      <!-- Termômetros de Minsky -->
+      <section class="an-section">
+        <div class="an-section-title">Posturas financeiras de Minsky</div>
+        <div class="an-scale-legend">
+          <span class="dot-hedge"></span> Hedge
+          <span class="dot-spec"></span> Especulativa
+          <span class="dot-ponzi"></span> Ponzi
+        </div>
+        <div id="thermometers"></div>
+      </section>
+
+      <!-- Concentração de mercado -->
+      <section class="an-section">
+        <div class="an-section-title">Concentração de mercado</div>
+        <div id="concentration-bars"></div>
+      </section>
+
+      <!-- Alertas -->
+      <section class="an-section">
+        <div class="an-section-title">Alertas ativos</div>
+        <div id="alerts-list"></div>
+      </section>
+    </div>
   </div>
 
   <!-- Tela 2: grafo de conexões -->
@@ -26,13 +72,32 @@
       <div id="satellites"></div>
     </div>
     <div id="info-card">
+      <div class="info-handle"></div>
       <div class="info-top">
         <span id="info-name"></span>
         <span id="info-badge"></span>
       </div>
+      <div id="info-desc"></div>
+      <div class="info-sub-label">Papel na suposta bolha de IA</div>
+      <div id="info-bubble"></div>
+      <div id="info-market"></div>
+      <div class="info-sub-label">Fatos &amp; fontes</div>
       <div id="info-fact"></div>
     </div>
   </div>
+
+  <!-- Menu lateral (drawer) -->
+  <div id="drawer-backdrop"></div>
+  <aside id="drawer">
+    <div class="drawer-head">
+      <div class="drawer-title">Mapa da Bolha de IA</div>
+      <div class="drawer-sub">Financiamento circular no ecossistema de IA</div>
+    </div>
+    <button class="drawer-nav" id="drawer-home">◍ Mapa de empresas</button>
+    <button class="drawer-nav" id="drawer-analysis"><span class="analysis-btn-dot"></span> Painel de risco</button>
+    <div id="drawer-companies"></div>
+    <div class="drawer-foot">Dados ilustrativos (MVP) · fontes: Reuters, SEC, BIS</div>
+  </aside>
 
   <!-- Legenda fixa (visível nas duas telas) -->
   <div id="legend-footer">
