@@ -18,17 +18,17 @@
       <span></span><span></span><span></span>
     </button>
     <button class="analysis-btn" id="analysis-btn">
-      <span class="analysis-btn-dot"></span> painel de risco
+      <span class="analysis-btn-dot"></span> painel de fragilidades
     </button>
     <header class="ph-head">
       <h1>Financiamento circular na IA</h1>
-      <p>Quem financia quem entre as empresas da cadeia de IA</p>
+      <p>Quem financia quem na cadeia da IA · dados até 03/11/2026</p>
       <ul class="ph-legend" aria-label="Legenda de cores">
-        <li><span class="lg-dot color-coral"></span>Alto risco circular/dívida</li>
-        <li><span class="lg-dot color-amber"></span>Concentração operacional</li>
-        <li><span class="lg-dot color-blue"></span>Neutro</li>
-        <li><span class="lg-dot lg-diamond color-violet"></span>SPV / Joint Venture</li>
-        <li class="lg-size">tamanho = relevância</li>
+        <li><span class="lg-dot color-blue"></span>Hyperscalers: nuvem e contratos</li>
+        <li><span class="lg-dot color-amber"></span>Chips e memória: gargalos</li>
+        <li><span class="lg-dot color-coral"></span>Laboratórios e neoclouds: absorvem o risco</li>
+        <li><span class="lg-dot lg-diamond color-violet"></span>SPV: dívida fora do balanço</li>
+        <li class="lg-size">tamanho = nº de conexões</li>
       </ul>
       <p class="hint" id="hint" aria-live="polite"></p>
     </header>
@@ -41,38 +41,52 @@
     <button class="back-btn" id="analysis-back-btn" aria-label="Voltar para o mapa (Esc)">← voltar</button>
     <div id="analysis-scroll">
       <header class="an-header">
-        <h1 id="analysis-title" tabindex="-1">Painel de Risco Sistêmico</h1>
-        <p>Hipótese de Instabilidade Financeira de Minsky aplicada ao ecossistema de IA</p>
+        <h1 id="analysis-title" tabindex="-1">Painel de fragilidades</h1>
+        <p>As fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Síntese do artigo, com as mesmas fontes e a mesma data de corte (03/11/2026). Não é previsão de crise.</p>
       </header>
 
-      <!-- Nível de preocupação global -->
       <section class="an-section">
-        <div class="an-section-title">Nível de preocupação global</div>
-        <div id="concern-gauge"></div>
+        <div class="an-section-title">Resposta do artigo: o núcleo do mecanismo</div>
+        <div id="core-chain"></div>
       </section>
 
-      <!-- Termômetros de Minsky -->
       <section class="an-section">
-        <div class="an-section-title">Posturas financeiras de Minsky</div>
+        <div class="an-section-title">Fator a fator (Quadro 2)</div>
+        <div id="factors-list"></div>
+      </section>
+
+      <section class="an-section">
+        <div class="an-section-title">A queda do KOSPI</div>
+        <div id="kospi-panel"></div>
+      </section>
+
+      <section class="an-section">
+        <div class="an-section-title">Posturas de Minsky no artigo</div>
         <div class="an-scale-legend">
-          <span class="dot-hedge"></span> Hedge
-          <span class="dot-spec"></span> Especulativa
-          <span class="dot-ponzi"></span> Ponzi
+          <span class="dot-hedge"></span> Hedge: o caixa paga juros e principal
+          <span class="dot-spec"></span> Especulativa: só os juros
+          <span class="dot-ponzi"></span> Ponzi: nem os juros
         </div>
         <div id="thermometers"></div>
       </section>
 
-      <!-- Concentração de mercado -->
       <section class="an-section">
-        <div class="an-section-title">Concentração de mercado</div>
+        <div class="an-section-title">Concentração</div>
         <div id="concentration-bars"></div>
       </section>
 
-      <!-- Alertas -->
       <section class="an-section">
-        <div class="an-section-title">Alertas ativos</div>
-        <div id="alerts-list"></div>
+        <div class="an-section-title">Financiamento da infraestrutura de IA</div>
+        <div id="financing-list" class="fin-card"></div>
+        <figure class="an-figure">
+          <img src="assets/figura1-rede-bis.png" alt="Rede de aportes de capital (vermelho, US$ 46 bilhões) e compromissos de compra plurianuais (azul, US$ 879 bilhões) entre hyperscalers, laboratórios de IA, fornecedores de chips e neoclouds" loading="lazy">
+          <figcaption>Figura 1 do artigo: aportes de capital e compromissos de compra entre hyperscalers, laboratórios de IA, fornecedores de chips e neoclouds. Fonte: RUNGCHAROENKITKUL (2026, p. 3, Figura 1b).</figcaption>
+        </figure>
       </section>
+
+      <footer class="an-cite">
+        Base: CHATTAH, Lucas. <em>Fragilidades do mercado acionário na era da inteligência artificial: o caso do KOSPI (2026) e o mercado norte-americano</em>. Artigo (Relações Internacionais) — Centro Universitário Belas Artes de São Paulo, 2026.
+      </footer>
     </div>
   </div>
 
@@ -93,11 +107,14 @@
       <div id="info-desc"></div>
       <div class="info-sub-label" id="info-edges-label">Conexões</div>
       <ul id="info-edges" class="edges-card"></ul>
-      <div class="info-sub-label">Papel na suposta bolha de IA</div>
-      <div id="info-bubble"></div>
-      <div id="info-market"></div>
-      <div class="info-sub-label">Fatos &amp; fontes</div>
-      <div id="info-fact"></div>
+      <div class="info-sub-label">Poder: o que pode impor</div>
+      <div id="info-power" class="info-quote"></div>
+      <div class="info-sub-label">Exposição: do que depende</div>
+      <div id="info-exposure" class="info-quote"></div>
+      <div class="info-sub-label" id="info-minsky-label">Postura de Minsky</div>
+      <div id="info-minsky" class="info-quote"></div>
+      <div class="info-sub-label" id="info-facts-label">No artigo</div>
+      <ul id="info-facts" class="facts-list"></ul>
     </div>
   </div>
 
@@ -105,13 +122,13 @@
   <div id="drawer-backdrop"></div>
   <aside id="drawer" aria-label="Menu" inert>
     <div class="drawer-head">
-      <div class="drawer-title">Mapa da Bolha de IA</div>
-      <div class="drawer-sub">Financiamento circular no ecossistema de IA</div>
+      <div class="drawer-title">Financiamento circular na IA</div>
+      <div class="drawer-sub">Produto aplicado do TCC · dados até 03/11/2026</div>
     </div>
     <button class="drawer-nav" id="drawer-home">◍ Mapa de empresas</button>
-    <button class="drawer-nav" id="drawer-analysis"><span class="analysis-btn-dot"></span> Painel de risco</button>
+    <button class="drawer-nav" id="drawer-analysis"><span class="analysis-btn-dot"></span> Painel de fragilidades</button>
     <div id="drawer-companies"></div>
-    <div class="drawer-foot">Dados ilustrativos (MVP) · fontes: Reuters, SEC, BIS</div>
+    <div class="drawer-foot">Baseado no artigo de TCC de Lucas Chattah (Relações Internacionais, Belas Artes SP, 2026). Mesmas fontes e mesma data de corte do artigo: BIS, FMI, Fed, Bank of Korea, FSC, formulários na SEC e imprensa de referência.</div>
   </aside>
 
   <!-- Legenda fixa (visível nas duas telas) -->
