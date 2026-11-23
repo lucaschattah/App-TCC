@@ -1,4 +1,18 @@
-// ── PALETA ──────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════════════════
+//  DADOS — extraídos do artigo "Fragilidades do mercado acionário na era da
+//  inteligência artificial: o caso do KOSPI (2026) e o mercado norte-americano"
+//  (CHATTAH, 2026). Mesmas fontes e mesma data de corte (03/11/2026).
+//  Citações no formato do artigo: (AUTOR, ano, página).
+// ═════════════════════════════════════════════════════════════════════════
+
+const DATA_CUTOFF = '03/11/2026';
+const ARTICLE = {
+  title: 'Fragilidades do mercado acionário na era da inteligência artificial: o caso do KOSPI (2026) e o mercado norte-americano',
+  author: 'Lucas Chattah',
+  course: 'Relações Internacionais · Centro Universitário Belas Artes de São Paulo',
+};
+
+// ── PALETA ── (cor = posição na cadeia, seção 3.1 do artigo)
 const COLORS = {
   coral:  { bg: '#FF5757', text: '#ffffff', shadow: 'rgba(255,87,87,0.32)',  badge: { bg: '#FFF0F0', text: '#C62828' } },
   amber:  { bg: '#FFBA41', text: '#6b3e00', shadow: 'rgba(255,186,65,0.30)', badge: { bg: '#FFF9E6', text: '#7A4A00' } },
@@ -6,289 +20,312 @@ const COLORS = {
   violet: { bg: '#9B5CF6', text: '#ffffff', shadow: 'rgba(155,92,246,0.32)', badge: { bg: '#FAF5FF', text: '#6D28D9' } },
 };
 
-// ── NÓS ─────────────────────────────────────────────────────────────────
+// Legenda (seção 3.1): onde o poder se concentra e quem absorve o risco
+const LEGEND = [
+  { color: 'blue',   text: 'Hyperscalers: nuvem e contratos' },
+  { color: 'amber',  text: 'Chips e memória: gargalos de produção' },
+  { color: 'coral',  text: 'Laboratórios e neoclouds: absorvem o risco' },
+  { color: 'violet', text: 'SPV: dívida fora do balanço', diamond: true },
+];
+
+// ── NÓS ── (empresas da seção 3.2 + fabricantes de memória do caso coreano)
+// O raio NÃO é arbitrário: é calculado pelo número de conexões documentadas (ver abaixo).
 const NODES = [
-  { id: 'nvidia',    label: 'Nvidia',    color: 'coral',  radius: 38, shape: 'circle',  category: 'Alto risco circular/dívida' },
-  { id: 'openai',    label: 'OpenAI',    color: 'coral',  radius: 32, shape: 'circle',  category: 'Alto risco circular/dívida' },
-  { id: 'microsoft', label: 'Microsoft', color: 'coral',  radius: 25, shape: 'circle',  category: 'Alto risco circular/dívida' },
-  { id: 'oracle',    label: 'Oracle',    color: 'coral',  radius: 22, shape: 'circle',  category: 'Alto risco circular/dívida' },
-  { id: 'skhynix',   label: 'SK Hynix',  color: 'amber',  radius: 20, shape: 'circle',  category: 'Alto risco de concentração operacional' },
-  { id: 'samsung',   label: 'Samsung',   color: 'amber',  radius: 18, shape: 'circle',  category: 'Alto risco de concentração operacional' },
-  { id: 'tsmc',      label: 'TSMC',      color: 'blue',   radius: 17, shape: 'circle',  category: 'Neutro' },
-  { id: 'amazon',    label: 'Amazon',    color: 'blue',   radius: 15, shape: 'circle',  category: 'Neutro' },
-  { id: 'google',    label: 'Google',    color: 'blue',   radius: 14, shape: 'circle',  category: 'Neutro' },
-  { id: 'meta',      label: 'Meta',      color: 'blue',   radius: 13, shape: 'circle',  category: 'Neutro' },
-  { id: 'stargate',  label: 'Stargate',  color: 'violet', radius: 14, shape: 'diamond', category: 'SPV / Joint Venture' },
+  { id: 'openai',    label: 'OpenAI',    color: 'coral',  shape: 'circle',  category: 'Laboratório de IA' },
+  { id: 'anthropic', label: 'Anthropic', color: 'coral',  shape: 'circle',  category: 'Laboratório de IA' },
+  { id: 'coreweave', label: 'CoreWeave', color: 'coral',  shape: 'circle',  category: 'Neocloud' },
+  { id: 'microsoft', label: 'Microsoft', color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
+  { id: 'amazon',    label: 'Amazon',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
+  { id: 'google',    label: 'Google',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
+  { id: 'meta',      label: 'Meta',      color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
+  { id: 'oracle',    label: 'Oracle',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
+  { id: 'nvidia',    label: 'Nvidia',    color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
+  { id: 'amd',       label: 'AMD',       color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
+  { id: 'broadcom',  label: 'Broadcom',  color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
+  { id: 'tsmc',      label: 'TSMC',      color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
+  { id: 'skhynix',   label: 'SK Hynix',  color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
+  { id: 'samsung',   label: 'Samsung',   color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
+  { id: 'beignet',   label: 'Beignet',   color: 'violet', shape: 'diamond', category: 'SPV · Meta e Blue Owl' },
 ];
 
-// ── ARESTAS ──────────────────────────────────────────────────────────────
+// ── CONEXÕES ── from = quem paga ou aporta; to = quem recebe.
+// Aportes de capital e compromissos de compra: rede de Rungcharoenkitkul (2026),
+// reproduzida na Figura 1 do artigo (seção 3.2.2). Só entram os valores legíveis na figura.
+const FIG1 = 'RUNGCHAROENKITKUL, 2026, Fig. 1b (Figura 1 do artigo)';
 const EDGES = [
-  { from: 'nvidia',    to: 'openai',    tag: 'tag-equity',   label: 'equity',        value: 'US$ 100bi',  date: 'set. 2025', source: 'Reuters' },
-  { from: 'nvidia',    to: 'openai',    tag: 'tag-hardware',  label: 'hardware',      value: '5GW compute', date: 'fev. 2026', source: 'OpenAI' },
-  { from: 'microsoft', to: 'openai',    tag: 'tag-equity',   label: 'equity',        value: 'US$ 13,8bi', date: 'out. 2025', source: 'Microsoft' },
-  { from: 'openai',    to: 'microsoft', tag: 'tag-cloud',    label: 'cloud',         value: 'US$ 250bi',  date: 'out. 2025', source: 'SEC 8-K' },
-  { from: 'amazon',    to: 'openai',    tag: 'tag-equity',   label: 'equity',        value: 'US$ 50bi',   date: 'fev. 2026', source: 'SEC 8-K' },
-  { from: 'amazon',    to: 'openai',    tag: 'tag-hardware',  label: 'hardware',      value: 'US$ 138bi',  date: 'fev. 2026', source: 'Amazon' },
-  { from: 'openai',    to: 'amazon',    tag: 'tag-cloud',    label: 'cloud',         value: 'US$ 38bi',   date: 'nov. 2025', source: 'Amazon' },
-  { from: 'oracle',    to: 'openai',    tag: 'tag-spv',      label: 'SPV',           value: 'US$ 500bi',  date: 'jan. 2025', source: 'OpenAI' },
-  { from: 'oracle',    to: 'openai',    tag: 'tag-compra',   label: 'compra',        value: '~US$ 300bi', date: '2025',      source: 'Reuters' },
-  { from: 'oracle',    to: 'nvidia',    tag: 'tag-hardware',  label: 'hardware',      value: '~US$ 40bi',  date: 'mai. 2025', source: 'Reuters' },
-  { from: 'nvidia',    to: 'tsmc',      tag: 'tag-supply',   label: 'fabricação',    value: 'n/d',        date: '2025–26',   source: 'Reuters' },
-  { from: 'nvidia',    to: 'skhynix',   tag: 'tag-supply',   label: 'HBM supply',    value: '>US$ 500bi', date: 'jun. 2026', source: 'Reuters' },
-  { from: 'nvidia',    to: 'samsung',   tag: 'tag-supply',   label: 'HBM supply',    value: 'n/d',        date: '2025–26',   source: 'Reuters' },
-  { from: 'nvidia',    to: 'samsung',   tag: 'tag-hardware',  label: 'hardware',      value: '50k chips',  date: 'out. 2025', source: 'Reuters' },
-  { from: 'openai',    to: 'google',    tag: 'tag-cloud',    label: 'cloud',         value: 'n/d',        date: 'jun. 2025', source: 'Reuters' },
-  { from: 'microsoft', to: 'stargate',  tag: 'tag-spv',      label: 'parceria',      value: 'n/d',        date: 'jan. 2025', source: 'OpenAI' },
-  { from: 'oracle',    to: 'stargate',  tag: 'tag-spv',      label: 'SPV equity',    value: 'parte de US$ 500bi', date: 'jan. 2025', source: 'OpenAI' },
-  { from: 'openai',    to: 'stargate',  tag: 'tag-spv',      label: 'SPV equity',    value: 'parte de US$ 500bi', date: 'jan. 2025', source: 'OpenAI' },
+  { from: 'microsoft', to: 'openai',    tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 13 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'openai',    to: 'microsoft', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 250 bi', date: 'até jul. 2026', source: FIG1 },
+  { from: 'openai',    to: 'oracle',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 300 bi', date: 'até jul. 2026', source: FIG1 },
+  { from: 'openai',    to: 'amazon',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 38 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'openai',    to: 'amd',       tag: 'tag-hardware', label: 'compromisso de compra', value: 'US$ 90 bi', date: 'até jul. 2026', source: FIG1 },
+  { from: 'openai',    to: 'coreweave', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 22 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'amazon',    to: 'anthropic', tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 13 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'anthropic', to: 'amazon',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 100 bi', date: 'até jul. 2026', source: FIG1 },
+  { from: 'google',    to: 'anthropic', tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 12 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'anthropic', to: 'google',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 25 bi',  date: 'até jul. 2026', source: FIG1 },
+  { from: 'meta',      to: 'coreweave', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'n/d',        date: 'até jul. 2026', source: FIG1 },
+  { from: 'meta',      to: 'beignet',   tag: 'tag-spv',    label: 'arrendamento e garantias (SPV)', value: 'títulos de US$ 27,3 bi, rating A+', date: '23/10/2025', source: 'S&P GLOBAL RATINGS, 2025' },
+  { from: 'samsung',   to: 'anthropic', tag: 'tag-equity', label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
+  { from: 'skhynix',   to: 'anthropic', tag: 'tag-equity', label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
 ];
 
-// ── FATOS ────────────────────────────────────────────────────────────────
-const FACTS = {
-  nvidia:    '"Até US$ 100bi + 10GW de computação anunciados" (Reuters, set. 2025). "Parceria plurianual SK Hynix para memória de próxima geração" (Nvidia, jun. 2026).',
-  openai:    '"Rodada de US$ 110bi — US$ 30bi da Nvidia + US$ 50bi da Amazon" (OpenAI, fev. 2026). "Stargate: US$ 500bi em infraestrutura de IA" (OpenAI, jan. 2025).',
-  microsoft: '"OpenAI contratou US$ 250bi em serviços Azure" (SEC 8-K, out. 2025). "Fornecimento de GPUs dedicadas à IREN por 5 anos, US$ 3,6bi" (SEC, fev. 2026).',
-  oracle:    'Parte fundadora do Stargate. Contratos de capacidade futura ~US$ 300bi (Reuters, 2025). Comprou ~US$ 40bi em hardware Nvidia (Reuters, mai. 2025).',
-  skhynix:   '"Demanda total para DRAM, HBM e NAND do ano seguinte assegurada" (Reuters, out. 2025).',
-  samsung:   '"HBM4 à Nvidia e 50.000 chips Nvidia para fábrica inteligente" (Reuters, out. 2025).',
-  tsmc:      'Principal fabricante dos chips Nvidia (A100/H100/Blackwell). Expansão de capacidade com contratos de longo prazo.',
-  amazon:    '"Investiu US$ 50bi na OpenAI + contratos Trainium de US$ 138bi" (SEC 8-K, fev. 2026).',
-  google:    'Recebe contratos de cloud da OpenAI (jun. 2025). Desenvolve TPUs com contratos de longo prazo.',
-  meta:      'Expansão de infraestrutura de IA com contratos de chips e servidores. Valuation influenciado por expectativas de IA.',
-  stargate:  'Joint venture / SPV fundado por OpenAI, Oracle e SoftBank. Veículo para até US$ 500bi em infraestrutura. Não é empresa operacional — não produz receita própria. Microsoft é parceira tecnológica sem equity inicial.',
-};
+// Raio = 14 + 4 × nº de conexões (teto 36): tamanho medido, não "relevância" arbitrária
+(function sizeNodesByDegree() {
+  const deg = {};
+  EDGES.forEach(e => { deg[e.from] = (deg[e.from] || 0) + 1; deg[e.to] = (deg[e.to] || 0) + 1; });
+  NODES.forEach(n => { n.degree = deg[n.id] || 0; n.radius = Math.min(36, 14 + 4 * n.degree); });
+})();
 
-// ── DETALHES DAS EMPRESAS (descrição + papel na bolha) ─────────────────────
+// ── CARD DE CADA EMPRESA ──
+// desc: o que é · power: o que pode impor aos demais · exposure: a que está exposta (seção 3.1)
+// minsky: só quando o artigo classifica ou explica por que não classifica
+// facts: dados do artigo, cada um com a citação usada no texto
 const DETAILS = {
-  nvidia: {
-    desc: 'Fabricante líder de GPUs e plataformas de computação acelerada; fornece o hardware (A100/H100/Blackwell) que treina a maioria dos modelos de IA de fronteira.',
-    bubble: 'Epicentro do financiamento circular: investe em clientes (até US$ 100bi na OpenAI) que usam o dinheiro para comprar suas próprias GPUs, inflando receita e valuation ao mesmo tempo.',
-  },
   openai: {
-    desc: 'Laboratório de IA criador do ChatGPT e da família GPT; opera como empresa de lucro limitado com forte queima de caixa.',
-    bubble: 'Nó central da bolha: assume compromissos de compute (Azure, Oracle, Amazon) e infraestrutura (Stargate) na casa das centenas de bilhões, muito acima da receita, sustentados por rodadas sucessivas de capital.',
+    desc: 'Laboratório de IA, não listado em bolsa: seu valor vem de rodadas privadas de captação.',
+    power: 'Concentra a maior parte dos compromissos de compra da rede, com hyperscalers e fornecedores de chips.',
+    exposure: 'Os compromissos assumidos superam em muito a receita atual e dependem de novas captações e de lucros futuros ainda não realizados (seção 3.2.2).',
+    minsky: 'Não classificado no artigo: a postura só pode ser definida pelos fluxos de caixa e pelas obrigações de dívida, e não pela mera existência de financiamento circular (MINSKY, 2008, p. 230).',
+    facts: [
+      'Microsoft aporta capital na OpenAI e a OpenAI se compromete a comprar nuvem da Microsoft: exemplo de financiamento circular citado no artigo (RUNGCHAROENKITKUL, 2026, p. 3).',
+      'Na rede do BIS, os aportes de capital somam cerca de US$ 46 bilhões, e os compromissos de compra, cerca de US$ 879 bilhões (RUNGCHAROENKITKUL, 2026).',
+    ],
+  },
+  anthropic: {
+    desc: 'Maior laboratório de IA por valor; não listado em bolsa (avaliação de rodada privada).',
+    power: 'Recebe aportes de hyperscalers e de fabricantes de memória.',
+    exposure: 'Compromissos futuros de US$ 895,4 bilhões, cerca de 19 vezes a receita do 2º trimestre de 2026 anualizada (US$ 46,2 bi); US$ 447,5 bi vencem até o fim de 2030 e US$ 213,8 bi são rescindíveis ou condicionais (ANTHROPIC, 2026b, p. 140, 174).',
+    minsky: 'Não classificado no artigo: sem os fluxos de caixa e as obrigações de dívida, a postura não pode ser definida (MINSKY, 2008, p. 230). Os compromissos são contratuais, e não dívida atual.',
+    facts: [
+      'Série H: US$ 65 bilhões captados a uma avaliação de US$ 965 bilhões, em 28/05/2026 (ANTHROPIC, 2026a).',
+      'Em 28/05/2026, valia cerca de 21 vezes a receita anualizada, contra 4 vezes no agregado de 35 empresas de software listadas nos EUA (Figura 2 do artigo).',
+      'Samsung e SK Hynix entraram na Série H como parceiras estratégicas de infraestrutura, o que por si não demonstra financiamento circular (ANTHROPIC, 2026a).',
+    ],
+  },
+  coreweave: {
+    desc: 'Neocloud: empresa que aluga capacidade de processamento para IA (RUNGCHAROENKITKUL, 2026, p. 3).',
+    power: 'Vende capacidade computacional a laboratórios e hyperscalers.',
+    exposure: 'Como laboratórios e SPVs, tende a absorver o risco: depende de crédito, contratos futuros e novos aportes para sustentar a expansão (seção 3.1).',
+    facts: [
+      'Recebe compromissos de compra da OpenAI e da Meta na rede mapeada pelo BIS (RUNGCHAROENKITKUL, 2026, Fig. 1b).',
+    ],
   },
   microsoft: {
-    desc: 'Big tech de software e cloud (Azure); principal parceiro comercial e investidor inicial da OpenAI.',
-    bubble: 'Financia a OpenAI com equity e crédito em Azure e reconhece como receita contratos de cloud que a própria investida paga com capital levantado — exemplo de receita circular.',
-  },
-  oracle: {
-    desc: 'Empresa de banco de dados e cloud (OCI) em pivô agressivo para infraestrutura de IA.',
-    bubble: 'Assumiu contratos de capacidade futura (~US$ 300bi) e compra hardware Nvidia com dívida, apostando em demanda ainda não realizada; sócia fundadora do Stargate.',
-  },
-  skhynix: {
-    desc: 'Fabricante sul-coreana de memória, líder em HBM (High Bandwidth Memory) usada em aceleradores de IA.',
-    bubble: 'Vendeu antecipadamente toda a produção de memória do ano seguinte; capacidade e preços dependem da continuidade do boom de compra de GPUs.',
-  },
-  samsung: {
-    desc: 'Conglomerado de eletrônicos e semicondutores; fornece HBM e fabrica chips.',
-    bubble: 'Fornece HBM4 e dezenas de milhares de chips à Nvidia; exposição concentrada ao ciclo de capex de IA.',
-  },
-  tsmc: {
-    desc: 'Maior fundição de semicondutores do mundo; fabrica os chips de ponta da Nvidia e dos hyperscalers.',
-    bubble: 'Gargalo físico da cadeia: expande capacidade (<5nm) com contratos de longo prazo lastreados na projeção de demanda por aceleradores de IA.',
+    desc: 'Hyperscaler: computação em nuvem (Azure).',
+    power: 'Concentrava 24% da receita global de nuvem no início de 2024 (GAMBACORTA; SHREETI, 2025, p. 6).',
+    exposure: 'O capital aportado na OpenAI retorna como receita de nuvem contratada, que depende da capacidade de pagamento do laboratório (seção 3.2.2).',
+    facts: [
+      'Em 31/07/2026, o KOSPI subiu 17,9%, a maior alta diária de sua história, após resultados acima do esperado de Microsoft e Amazon (LEE, Y., 2026).',
+    ],
   },
   amazon: {
-    desc: 'Big tech de e-commerce e cloud (AWS); desenvolve chips próprios (Trainium).',
-    bubble: 'Investiu US$ 50bi na OpenAI e firmou contratos de hardware/Trainium de US$ 138bi, ampliando a teia de compromissos cruzados entre investidores, fornecedores e clientes.',
+    desc: 'Hyperscaler: computação em nuvem (AWS).',
+    power: 'Maior provedora de nuvem: 31% da receita global do setor no início de 2024 (GAMBACORTA; SHREETI, 2025, p. 6).',
+    exposure: 'Aporta capital na Anthropic e recebe dela compromissos de compra de capacidade; a receita esperada depende da capacidade de pagamento do laboratório (seção 3.2.2).',
+    facts: [
+      'Amazon, Google e Anthropic: exemplo de financiamento circular citado no artigo (RUNGCHAROENKITKUL, 2026, p. 3).',
+      'Em 31/07/2026, resultados de Microsoft e Amazon levaram o KOSPI a subir 17,9% (LEE, Y., 2026).',
+    ],
   },
   google: {
-    desc: 'Big tech de busca e cloud (GCP); desenvolve modelos (Gemini) e chips próprios (TPU).',
-    bubble: 'Fornece cloud à OpenAI e investe pesado em TPUs e data centers; sustenta valuation com expectativa de retorno futuro da IA.',
+    desc: 'Hyperscaler: computação em nuvem (Alphabet).',
+    power: '11% da receita global de nuvem no início de 2024 (GAMBACORTA; SHREETI, 2025, p. 6).',
+    exposure: 'Aporta capital na Anthropic e recebe dela compromissos de compra de capacidade (seção 3.2.2).',
+    facts: [
+      'Em 23/07/2026, os resultados da Alphabet e a ampliação de seus investimentos em IA sustentaram alta de 4,40% do KOSPI (KANG, 2026).',
+    ],
   },
   meta: {
-    desc: 'Big tech de redes sociais; investe em infraestrutura de IA e modelos abertos (Llama).',
-    bubble: 'Capex em chips e data centers cresce à frente da receita atribuível à IA; valuation sensível a expectativas, não a retorno comprovado.',
+    desc: 'Hyperscaler e um dos maiores compradores de servidores.',
+    power: 'Suas compras de servidores sustentam a receita das fabricantes de memória (fator "e").',
+    exposure: 'Financia parte de seus data centers fora do balanço: assume os arrendamentos e as garantias de um SPV com fundos da Blue Owl (EREN; KROHN; TODOROV, 2026).',
+    facts: [
+      'Em 02/07/2026, a notícia de que a Meta alugaria a clientes externos sua capacidade excedente foi lida como sinal de investimento além do uso; o KOSPI caiu 7,89%, a SK Hynix 14,57% e a Samsung 9,06% (LIM, 2026; MOON, 2026).',
+      'Os títulos de US$ 27,3 bilhões do SPV da operação com a Blue Owl receberam rating A+ (S&P GLOBAL RATINGS, 2025).',
+    ],
   },
-  stargate: {
-    desc: 'SPV / joint venture fundada por OpenAI, Oracle e SoftBank para erguer até US$ 500bi em data centers de IA; não é empresa operacional.',
-    bubble: 'Concentra compromissos bilionários sem receita própria — forma pura de financiamento Ponzi: só se sustenta enquanto novos aportes continuarem entrando.',
+  oracle: {
+    desc: 'Hyperscaler: computação em nuvem (RUNGCHAROENKITKUL, 2026, p. 3).',
+    power: 'Vende capacidade de nuvem a laboratórios de IA.',
+    exposure: 'Recebe o maior compromisso de compra da rede (US$ 300 bi da OpenAI), que depende da receita futura do laboratório (seção 3.2.2).',
+    facts: [
+      'A partir de 2025, os hyperscalers passaram a recorrer à dívida e a estruturas fora do balanço para financiar data centers (ALDASORO; DOERR; REES, 2026).',
+    ],
+  },
+  nvidia: {
+    desc: 'Fornecedora de aceleradores (GPUs) para data centers.',
+    power: 'Controla o gargalo dos aceleradores: mais de 90% do mercado de GPUs para data centers (GAMBACORTA; SHREETI, 2025, p. 5).',
+    exposure: 'Receita concentrada em poucos compradores: dois clientes diretos responderam por 22% e 14% da receita no exercício encerrado em janeiro de 2026 (NVIDIA CORPORATION, 2026). Fator "e", grau alto.',
+    facts: [
+      'Em 27/01/2025, o modelo de baixo custo da DeepSeek derrubou a Nvidia em cerca de 17%, com perda de US$ 593 bilhões em valor de mercado, recorde para uma empresa em um pregão (VALETKEVITCH, 2025). Fator "c", grau alto.',
+    ],
+  },
+  amd: {
+    desc: 'Fornecedora de chips citada entre os agentes do ciclo (RUNGCHAROENKITKUL, 2026, p. 3).',
+    power: 'Vende aceleradores a laboratórios de IA.',
+    exposure: 'Recebe um compromisso de compra plurianual da OpenAI, cujo pagamento depende de lucros futuros do laboratório (seção 3.2.2).',
+    facts: [
+      'Na base da cadeia, os fornecedores vendem chips de uso especializado, cuja recuperação de valor em caso de liquidação tende a ser baixa (RUNGCHAROENKITKUL, 2026).',
+    ],
+  },
+  broadcom: {
+    desc: 'Fabricante de chips.',
+    power: 'Fornece chips para a infraestrutura de IA.',
+    exposure: 'Um único distribuidor respondeu por 42% da receita no trimestre encerrado em maio de 2026 (BROADCOM INC., 2026). Fator "e".',
+    facts: [],
+  },
+  tsmc: {
+    desc: 'Fabricante de chips sob encomenda.',
+    power: 'Concentra mais de 90% da fabricação avançada de chips (GAMBACORTA; SHREETI, 2025, p. 5).',
+    exposure: 'Como os demais fornecedores de chips, controla um gargalo, mas sua receita depende das decisões de investimento de poucos compradores (seção 3.1).',
+    facts: [],
+  },
+  skhynix: {
+    desc: 'Fabricante sul-coreana de memória e líder em HBM (memória empilhada que alimenta os processadores de IA).',
+    power: 'Com a Samsung, cerca de 70% da oferta global de DRAM (SOTO; THIEU; ALLEN, 2026); sozinha, 62% dos embarques globais de HBM no 2º trimestre de 2025 (COUNTERPOINT RESEARCH, 2025).',
+    exposure: 'Dois maiores clientes = 14,8% e 12,4% da receita no 1º trimestre de 2026; o maior respondeu por 23,9% em 2025 (em 2023, nenhum passava de 10%); subsidiárias nos EUA = 64,7% da receita (SK HYNIX, 2026b).',
+    minsky: 'Próxima da postura hedge: encerrou o 2º trimestre de 2026 com caixa líquido de 69,4 trilhões de wons (cerca de US$ 51,8 bi), após reduzir a dívida para 18,6 trilhões (SK HYNIX, 2026a). A unidade frágil no episódio foi o investidor alavancado, e não a fabricante (seção 3.3.4).',
+    facts: [
+      '22/06/2026: ultrapassou a Samsung em valor de mercado, no dia do recorde do KOSPI (YANG; JIN, 2026a).',
+      '02/07/2026: −14,57% após a notícia da Meta (MOON, 2026). 28/07/2026: −14,65% (KIM, 2026b).',
+      '29/07/2026: lucro operacional recorde de 60,5 trilhões de wons (~US$ 45,1 bi), abaixo dos 64 trilhões esperados, com embarques de HBM4 mais lentos; KOSPI −5,98% (SK HYNIX, 2026a; YANG; JIN, 2026b).',
+    ],
+  },
+  samsung: {
+    desc: 'Fabricante sul-coreana de memória e eletrônicos.',
+    power: 'Com a SK Hynix, cerca de 70% da oferta global de DRAM (SOTO; THIEU; ALLEN, 2026); 17% dos embarques globais de HBM no 2º trimestre de 2025 (COUNTERPOINT RESEARCH, 2025).',
+    exposure: 'Receita ligada à demanda de IA; não divulgou dado de concentração de clientes equivalente ao da SK Hynix (seção 3.3.3).',
+    facts: [
+      'Samsung e SK Hynix passaram de 34% do valor de mercado do KOSPI no fim de 2025 para 49% em 26/05 e 52% em 15/07/2026 (FINANCIAL SERVICES COMMISSION, 2026).',
+      '02/07/2026: −9,06% após a notícia da Meta (MOON, 2026).',
+    ],
+  },
+  beignet: {
+    desc: 'Beignet Investor LLC: sociedade de propósito específico (SPV) da operação entre a Meta e fundos afiliados à Blue Owl.',
+    power: 'Constrói e financia um único projeto de data center, emitindo a dívida fora do balanço da Meta.',
+    exposure: 'O pagamento depende do patrocinador: a Meta mantém participação minoritária e assume arrendamentos, compromissos e garantias (EREN; KROHN; TODOROV, 2026).',
+    facts: [
+      'Títulos de US$ 27,3 bilhões com rating A+ (S&P GLOBAL RATINGS, 2025).',
+      'O BIS reproduz estimativas de US$ 75 a 100 bilhões em títulos e ABS ligados a esses veículos em 2026 e de US$ 1,2 trilhão em compromissos de arrendamento, segundo a Moody\'s (DREHMANN; EREN, 2026, p. 1).',
+    ],
   },
 };
 
-// ── MERCADO: ações (listadas) e relatórios (não listadas) · DADOS MOCKUP ────
-const STOCKS = {
-  nvidia:    { ticker: 'NVDA',   exchange: 'NASDAQ', cur: 'US$', price: 184.20,  drift: 1.1, seed: 11 },
-  microsoft: { ticker: 'MSFT',   exchange: 'NASDAQ', cur: 'US$', price: 486.50,  drift: 0.7, seed: 23 },
-  oracle:    { ticker: 'ORCL',   exchange: 'NYSE',   cur: 'US$', price: 192.80,  drift: 1.4, seed: 37 },
-  skhynix:   { ticker: '000660', exchange: 'KRX',    cur: '₩',   price: 214000,  drift: 1.3, seed: 41 },
-  samsung:   { ticker: '005930', exchange: 'KRX',    cur: '₩',   price: 78600,   drift: 0.9, seed: 53 },
-  tsmc:      { ticker: 'TSM',    exchange: 'NYSE',   cur: 'US$', price: 211.30,  drift: 1.0, seed: 67 },
-  amazon:    { ticker: 'AMZN',   exchange: 'NASDAQ', cur: 'US$', price: 243.70,  drift: 0.8, seed: 71 },
-  google:    { ticker: 'GOOGL',  exchange: 'NASDAQ', cur: 'US$', price: 203.40,  drift: 0.9, seed: 83 },
-  meta:      { ticker: 'META',   exchange: 'NASDAQ', cur: 'US$', price: 624.10,  drift: 0.6, seed: 97 },
+// ═════════════════════════════════════════════════════════════════════════
+//  PAINEL DE FRAGILIDADES (seções 3.3 e 4 do artigo)
+// ═════════════════════════════════════════════════════════════════════════
+
+// Núcleo do mecanismo (seção 2): b → e → a → f. Presente se os quatro elos ≥ médio.
+const CORE_CHAIN = [
+  { f: 'b', name: 'Expectativa × resultado', role: 'revisão das expectativas sobre a IA', grau: 'medio', conf: 'média' },
+  { f: 'e', name: 'Dependência da demanda de IA', role: 'chega às fabricantes', grau: 'alto', conf: 'média' },
+  { f: 'a', name: 'Concentração do índice', role: 'transmite ao índice', grau: 'medio', conf: 'alta' },
+  { f: 'f', name: 'Alavancagem', role: 'amplia a queda', grau: 'medio', conf: 'média' },
+];
+const CORE_RESULT = {
+  title: 'Núcleo presente nos EUA',
+  text: 'Os quatro elos do mecanismo observado na Coreia estão presentes no mercado norte-americano, um em grau alto e três em grau médio, o que confirma a hipótese. Isso não constitui previsão de crise.',
+  caveat: 'O resultado depende sobretudo da alavancagem, o elo com evidência menos específica: se ela fosse classificada como baixa, o núcleo passaria a estar parcialmente presente (seção 4).',
 };
 
-const REPORTS = {
-  openai: [
-    { date: 'fev. 2026', tag: 'Funding',  title: 'Rodada de US$ 110bi (Nvidia + Amazon)' },
-    { date: 'jan. 2026', tag: 'Produto',  title: 'Lançamento de nova geração de modelos e agentes' },
-    { date: 'out. 2025', tag: 'Contrato', title: 'US$ 250bi em serviços Azure (SEC 8-K)' },
-    { date: 'jan. 2025', tag: 'Infra',    title: 'Stargate: US$ 500bi em infraestrutura anunciados' },
-  ],
-  stargate: [
-    { date: 'fev. 2026', tag: 'Infra',      title: 'Novos data centers em construção (Texas)' },
-    { date: 'out. 2025', tag: 'Parceria',   title: 'Oracle amplia capacidade do SPV' },
-    { date: 'jan. 2025', tag: 'Lançamento', title: 'JV OpenAI + Oracle + SoftBank formada' },
-  ],
-};
-
-// RNG determinístico (Lehmer) → séries de preço estáveis entre reloads
-function seededRand(seed) {
-  let s = seed % 2147483647;
-  if (s <= 0) s += 2147483646;
-  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-}
-
-function mockSeries(seed, drift) {
-  const rnd = seededRand(seed);
-  const pts = [];
-  let v = 100;
-  for (let i = 0; i < 32; i++) {
-    v += drift + (rnd() - 0.5) * 6;
-    pts.push(v);
-  }
-  return pts;
-}
-
-function sparklineSVG(series, up) {
-  const W = 300, H = 76, pad = 4;
-  const min = Math.min(...series), max = Math.max(...series);
-  const span = (max - min) || 1;
-  const stepX = (W - pad * 2) / (series.length - 1);
-  const pts = series.map((v, i) => {
-    const x = pad + i * stepX;
-    const y = pad + (H - pad * 2) * (1 - (v - min) / span);
-    return [x, y];
-  });
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-  const area = line + ` L ${pts[pts.length - 1][0].toFixed(1)} ${H} L ${pts[0][0].toFixed(1)} ${H} Z`;
-  const col = up ? '#16A34A' : '#EF4444';
-  const fill = up ? 'rgba(22,163,74,0.12)' : 'rgba(239,68,68,0.12)';
-  const last = pts[pts.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" class="spark-svg" preserveAspectRatio="none">
-    <path d="${area}" fill="${fill}" stroke="none"/>
-    <path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="${col}"/>
-  </svg>`;
-}
-
-function fmtPrice(n, cur) {
-  const dec = n >= 1000 ? 0 : 2;
-  return cur + ' ' + n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-}
-
-function renderMarket(id) {
-  const el = document.getElementById('info-market');
-  const stock = STOCKS[id];
-  if (stock) {
-    const series = mockSeries(stock.seed, stock.drift);
-    const pct = ((series[series.length - 1] - series[0]) / series[0]) * 100;
-    const up = pct >= 0;
-    const col = up ? '#16A34A' : '#EF4444';
-    el.innerHTML = `
-      <div class="info-sub-label">Ação <span class="mock-tag">dados ilustrativos</span></div>
-      <div class="stock-card">
-        <div class="stock-head">
-          <div>
-            <span class="stock-ticker">${stock.ticker}</span>
-            <span class="stock-exch">${stock.exchange}</span>
-          </div>
-          <div class="stock-nums">
-            <span class="stock-price">${fmtPrice(stock.price, stock.cur)}</span>
-            <span class="stock-chg" style="color:${col}">${up ? '▲' : '▼'} ${Math.abs(pct).toFixed(1)}%</span>
-          </div>
-        </div>
-        ${sparklineSVG(series, up)}
-        <div class="stock-foot">últimos 30 pregões · variação acumulada</div>
-      </div>`;
-  } else if (REPORTS[id]) {
-    const rows = REPORTS[id].map(r => `
-      <div class="report-row">
-        <span class="report-date">${r.date}</span>
-        <div class="report-main">
-          <span class="report-tag">${r.tag}</span>
-          <span class="report-title">${r.title}</span>
-        </div>
-      </div>`).join('');
-    el.innerHTML = `
-      <div class="info-sub-label">Relatórios & comunicados recentes <span class="mock-tag">não listada</span></div>
-      <div class="reports-card">${rows}</div>`;
-  } else {
-    el.innerHTML = '';
-  }
-}
-
-// ── CICLOS ───────────────────────────────────────────────────────────────
-const CYCLE_STEPS = [
-  'Investimento baseado em expectativa',
-  'Contrato de compra baseado em crescimento futuro',
-  'Fornecedor constrói capacidade com dívida',
-  'Ações e avaliações sobem',
-  'Novos investimentos são atraídos',
-  'Demanda real não acompanha os compromissos',
+// Quadro 2 do artigo
+const FACTORS = [
+  { f: 'b', name: 'Expectativa × resultado', group: 'Núcleo', role: 'Pré-condição; gatilho recorrente', grau: 'medio', conf: 'Média',
+    kr: 'Expectativas de lucro sem precedentes (BoK); SK Hynix abaixo do esperado',
+    us: 'P/L perto do topo da distribuição; prêmio de risco perto da mínima de 20 anos (Fed); Anthropic a 21× a receita',
+    limit: 'Na Coreia o P/L era baixo; a comparação é com a série norte-americana' },
+  { f: 'e', name: 'Dependência da demanda de IA', group: 'Núcleo', role: 'Pré-condição; canal de transmissão', grau: 'alto', conf: 'Média',
+    kr: 'SK Hynix: 2 clientes = 27,2% da receita (1T26); 23,9% em um cliente (2025) (F-1)',
+    us: 'Nvidia: 2 clientes = 36% da receita (ano fiscal até jan./2026); Broadcom: 1 distribuidor = 42%',
+    limit: 'Períodos diferentes; só SK Hynix; clientes diretos, não usuários finais' },
+  { f: 'a', name: 'Concentração do índice', group: 'Núcleo', role: 'Pré-condição; transmissor', grau: 'medio', conf: 'Alta',
+    kr: 'Samsung e SK Hynix: 34% (fim de 2025) → 49% (26/05) (FSC)',
+    us: '10 maiores: 37,9% do S&P 500; 7 ligadas à IA: ~27,9%',
+    limit: 'Duas empresas × dez; índices de tamanhos diferentes' },
+  { f: 'f', name: 'Alavancagem', group: 'Núcleo', role: 'Pré-condição; amplificador', grau: 'medio', conf: 'Média',
+    kr: 'Produtos alavancados: 4,4 → 11,9 tri wons (US$ 3,3 → 8,9 bi) (FSC); +2 a 4 p.p. por movimento de 10% (BIS)',
+    us: 'ETFs alavancados de ação individual > US$ 190 bi (BIS); ETFs de semicondutores crescendo por fluxo (FMI); US$ 26 bi vendidos em 10/10/2025',
+    limit: 'Sem medida relativa à liquidez de cada ação nos EUA' },
+  { f: 'c', name: 'Concorrência', group: 'Complementar', role: 'Gatilho secundário', grau: 'alto', conf: 'Média',
+    kr: 'Concorrência chinesa em memória (CXMT, 28/07)',
+    us: 'DeepSeek: Nvidia −17% e US$ 593 bi em um pregão (2025)',
+    limit: 'Um episódio em cada mercado' },
+  { f: 'd', name: 'Fluxos e posicionamento', group: 'Complementar', role: 'Amplificador', grau: 'medio', conf: 'Baixa',
+    kr: 'Vendas estrangeiras de 2,9 e 4,97 tri wons (US$ 2,2 e 3,7 bi); rebalanceamento (FMI)',
+    us: 'Varejo com 20–25% do volume; "Sete Magníficas" como operação mais congestionada (BofA)',
+    limit: 'Dados do mercado todo e de percepção de gestores' },
+  { f: 'g', name: 'Financiamento circular e dívida', group: 'À parte', role: 'Vínculo indireto', grau: 'sem', conf: 'Média',
+    kr: 'Samsung e SK Hynix como parceiras estratégicas na Série H',
+    us: '~US$ 100 bi em títulos de hyperscalers (1T26); Anthropic: US$ 895,4 bi em compromissos, US$ 447,5 bi até 2030',
+    limit: 'Sem referência coreana comparável' },
 ];
 
-const CYCLE_MAP = {
-  nvidia:    [0,1,2,3,4],
-  openai:    [0,1,3,4],
-  microsoft: [0,1,2,3,4],
-  oracle:    [0,1,2,3,4],
-  skhynix:   [1,2,3],
-  samsung:   [0,1,2,3],
-  tsmc:      [2,3],
-  amazon:    [0,1,2,3,4],
-  google:    [1,2,3,4],
-  meta:      [1,2,3],
-  stargate:  [0,1],
+// A queda do KOSPI: fases (seção 2 e 3.3.2) e Quadro 1
+const KOSPI = {
+  peak: { date: '22/06/2026', value: '9.114,55' },
+  trough: { date: '30/07/2026', value: '5.593,56' },
+  fall: '−38,63%',
+  intraday: 'Nos extremos intradiários, −43,93%: de 9.385,59 (19/06) a 5.262,77 (29/07) (KOREA EXCHANGE, 2026).',
+  phases: [
+    { n: '1ª fase', span: '23/06 a 08/07', change: '−20,5%', days: 16, text: 'Advertência regulatória sobre ETFs alavancados; depois, dúvidas sobre o retorno da IA (Meta, 02/07).' },
+    { n: '2ª fase', span: '09/07 a 27/07', change: '−6,8%',  days: 19, text: 'Volátil: Oriente Médio, alta de juros do BoK e notícias de IA nos dois sentidos.' },
+    { n: '3ª fase', span: '28/07 a 30/07', change: '−17,2%', days: 3,  text: 'Ceticismo sobre o capex das big techs, CXMT e resultado da SK Hynix abaixo do esperado.' },
+  ],
+  days: [
+    { d: '23/06', v: '−9,99%',  t: 'outro',   n: 'Advertência regulatória', s: 'KIM; LEE, 2026' },
+    { d: '26/06', v: '−5,81%',  t: 'misto',   n: 'Realização de lucros e preço da memória', s: 'KIM, 2026a' },
+    { d: '02/07', v: '−7,89%',  t: 'ia',      n: 'Meta e excesso de capacidade', s: 'LIM, 2026' },
+    { d: '07/07', v: '−4,91%',  t: 'ia',      n: 'Continuidade dos lucros de IA', s: 'LEE, J., 2026' },
+    { d: '08/07', v: '−5,35%',  t: 'misto',   n: 'Gastos com IA nos EUA e preços de memória', s: 'LEE; PARK, 2026' },
+    { d: '13/07', v: '−8,95%',  t: 'outro',   n: 'Oriente Médio, com alavancagem', s: 'CHOI, 2026' },
+    { d: '16/07', v: '−6,37%',  t: 'outro',   n: 'Oriente Médio e alta de juros do BoK', s: 'YONHAP, 2026a' },
+    { d: '23/07', v: '+4,40%',  t: 'ia',      n: 'Investimentos da Alphabet', s: 'KANG, 2026' },
+    { d: '24/07', v: '−5,72%',  t: 'misto',   n: 'Oriente Médio e pico do superciclo de memória', s: 'YONHAP, 2026b' },
+    { d: '28/07', v: '−10,84%', t: 'ia',      n: 'Capex das big techs, com oferta de memória (CXMT)', s: 'KIM, 2026b; CHAN, 2026' },
+    { d: '29/07', v: '−5,98%',  t: 'memoria', n: 'Resultado da SK Hynix, HBM4 e preços de HBM', s: 'YANG; JIN, 2026b' },
+    { d: '31/07', v: '+17,9%',  t: 'ia',      n: 'Resultados de Microsoft e Amazon', s: 'LEE, Y., 2026' },
+  ],
+  reading: 'A expectativa sobre a IA foi o gatilho mais recorrente, mas não o único: os três dias atribuídos à regulação e ao Oriente Médio somam variação comparável à dos dias ligados à demanda de IA. A leitura é multicausal.',
+};
+const NEWS_TYPES = {
+  ia:      { label: 'Demanda de IA', color: '#EF4444' },
+  memoria: { label: 'Memória',       color: '#FFBA41' },
+  misto:   { label: 'Misto',         color: '#9B5CF6' },
+  outro:   { label: 'Outro',         color: '#9CA3AF' },
 };
 
-// Dados do painel de risco
-// Posturas de Minsky posicionadas 0–100 (esquerda=Hedge/verde → direita=Ponzi/vermelho)
-const THERMOMETERS = [
-  {
-    title: 'Labs / Desenvolvedores de modelos',
-    sub: 'OpenAI · Anthropic · xAI',
-    value: 86,
-    posture: 'Ponzi',
-    note: 'Queima de caixa coberta por novas rodadas e valorização, não por receita operacional. Compromissos de compute excedem receita atual em ordens de magnitude.',
-  },
-  {
-    title: 'Neoclouds & SPVs de infraestrutura',
-    sub: 'CoreWeave · Oracle OCI · Stargate',
-    value: 67,
-    posture: 'Especulativa → Ponzi',
-    note: 'Capacidade construída com dívida contra contratos futuros. Pagam juros, mas dependem de rolagem do principal e de que a demanda contratada se concretize.',
-  },
-  {
-    title: 'Hyperscalers',
-    sub: 'Microsoft · Amazon · Google · Meta',
-    value: 38,
-    posture: 'Hedge → Especulativa',
-    note: 'Fluxo de caixa operacional robusto cobre o serviço da dívida, mas o capex em IA cresce mais rápido que a receita incremental atribuível a ela.',
-  },
+// Posturas de Minsky: só o que o artigo classifica (seções 3.1 e 3.3.4)
+const POSTURES = [
+  { title: 'SK Hynix', sub: 'Fabricante de memória', posture: 'Hedge', pos: 10,
+    note: 'Caixa líquido de 69,4 trilhões de wons (~US$ 51,8 bi) no 2º trimestre de 2026 (SK HYNIX, 2026a).' },
+  { title: 'Investidor alavancado', sub: 'Varejo sul-coreano', posture: 'Ponzi', pos: 92,
+    note: 'Compra ações com crédito e depende da valorização para honrar a dívida: a unidade frágil do episódio (seção 3.3.4).' },
+  { title: 'Laboratórios, SPVs e neoclouds', sub: 'OpenAI, Anthropic, CoreWeave', posture: 'Não classificados', pos: null,
+    note: 'Dependem de financiamento externo, e não do caixa operacional: podem passar de especulativos a Ponzi se o crédito ficar mais difícil (seção 3.1). Classificar exige fluxos de caixa (MINSKY, 2008, p. 230).' },
 ];
 
-// Concentração de mercado: participação do(s) líder(es) por segmento
+// Concentração (todas com fonte)
 const CONCENTRATION = [
-  { label: 'GPUs de IA (treinamento)',        leader: 'Nvidia',            share: 92 },
-  { label: 'Fundição avançada (<5 nm)',       leader: 'TSMC',              share: 90 },
-  { label: 'Memória HBM',                      leader: 'SK Hynix+Samsung',  share: 80 },
-  { label: 'Cloud de IA (top 3)',             leader: 'MSFT+AMZN+GOOG',    share: 63 },
+  { label: 'KOSPI · Samsung + SK Hynix (15/07/2026)', share: 52, leader: 'Eram 34% no fim de 2025 · FINANCIAL SERVICES COMMISSION, 2026' },
+  { label: 'S&P 500 · 10 maiores empresas (30/06/2026)', share: 37.9, leader: 'Sem paralelo desde a década de 1960 · HYMAN; SÁNCHEZ, 2026' },
+  { label: 'S&P 500 · 7 empresas ligadas à IA', share: 27.9, leader: 'HYMAN; SÁNCHEZ, 2026' },
+  { label: 'GPUs para data centers · Nvidia', share: 90, plus: true, leader: 'GAMBACORTA; SHREETI, 2025, p. 5' },
+  { label: 'Fabricação avançada · TSMC', share: 90, plus: true, leader: 'GAMBACORTA; SHREETI, 2025, p. 5' },
+  { label: 'HBM · SK Hynix + Samsung (2T25)', share: 79, leader: 'SK Hynix 62%, Samsung 17% · COUNTERPOINT RESEARCH, 2025' },
+  { label: 'DRAM · Samsung + SK Hynix', share: 70, approx: true, leader: 'SOTO; THIEU; ALLEN, 2026' },
+  { label: 'Nuvem · Amazon + Microsoft + Google (início de 2024)', share: 66, approx: true, leader: '31% + 24% + 11% · GAMBACORTA; SHREETI, 2025, p. 6' },
 ];
 
-// Alertas ativos (nível: alto/medio/baixo)
-const ALERTS = [
-  { level: 'alto',  title: 'Financiamento circular Nvidia ↔ OpenAI', desc: 'Investidor é também fornecedor e cliente — US$ 100bi em equity que retornam como compra de GPUs.' },
-  { level: 'alto',  title: 'Valuations descoladas de receita',       desc: 'Avaliações sustentadas por expectativa de crescimento futuro, não por fluxo de caixa presente.' },
-  { level: 'alto',  title: 'Dependência de rolagem de dívida',       desc: 'Neoclouds precisam refinanciar o principal continuamente; aperto de crédito interromperia a cadeia.' },
-  { level: 'medio', title: 'Contratos de capacidade > demanda real', desc: 'Compromissos plurianuais de compute assumem demanda ainda não materializada.' },
-  { level: 'medio', title: 'Concentração de fornecimento HBM',       desc: 'Dois fornecedores respondem pela maior parte da memória de alta largura de banda.' },
+// Financiamento da infraestrutura de IA (seção 3.2)
+const FINANCING = [
+  { v: '> US$ 800 bi', t: 'capex esperado dos cinco maiores hyperscalers em 2026, ~2,5% do PIB dos EUA', s: 'DREHMANN; EREN, 2026, p. 1' },
+  { v: 'US$ 222 bi',   t: 'emissão bruta de títulos do grupo até setembro de 2026', s: 'DREHMANN; EREN, 2026, p. 1' },
+  { v: '> US$ 200 bi', t: 'crédito privado direto a setores ligados à IA, ~8% da amostra', s: 'ALDASORO; DOERR; REES, 2026, p. 4' },
+  { v: 'US$ 75–100 bi', t: 'títulos e ABS ligados a SPVs de data centers em 2026', s: 'DREHMANN; EREN, 2026, p. 1' },
+  { v: 'US$ 1,2 tri',  t: 'compromissos de arrendamento, segundo a Moody\'s', s: 'DREHMANN; EREN, 2026, p. 1' },
+  { v: 'US$ 46 bi × US$ 879 bi', t: 'aportes de capital × compromissos de compra na rede do BIS', s: 'RUNGCHAROENKITKUL, 2026' },
+  { v: '~1,5×',        t: 'investimento acima do nível socialmente eficiente, no modelo do BIS', s: 'RUNGCHAROENKITKUL, 2026' },
 ];
-
-// Nível de preocupação global (0–100)
-const CONCERN = { value: 78, label: 'Elevado' };
-
 
 // ═════════════════════════════════════════════════════════════════════════
 //  INTERFACE
@@ -712,32 +749,34 @@ function openGraph(node) {
 }
 
 function fillInfoCard(node) {
-  const centerColor = COLORS[node.color];
+  const c = COLORS[node.color];
   const nameEl = $('info-name'), badgeEl = $('info-badge');
   nameEl.textContent = node.label;
-  nameEl.style.color = centerColor.bg;
+  nameEl.style.color = node.color === 'amber' ? c.badge.text : c.bg;
   badgeEl.textContent = node.category;
-  badgeEl.style.background = centerColor.badge.bg;
-  badgeEl.style.color = centerColor.badge.text;
+  badgeEl.style.background = c.badge.bg;
+  badgeEl.style.color = c.badge.text;
   const det = DETAILS[node.id] || {};
   $('info-desc').textContent = det.desc || '';
-  $('info-bubble').textContent = det.bubble || '';
-  $('info-bubble').style.borderLeftColor = centerColor.bg;
-  $('info-fact').textContent = FACTS[node.id] || '';
-  $('info-fact').style.borderLeftColor = centerColor.bg;
+  $('info-power').textContent = det.power || '';
+  $('info-exposure').textContent = det.exposure || '';
+  ['info-power', 'info-exposure', 'info-minsky'].forEach(id => { $(id).style.borderLeftColor = c.bg; });
+  $('info-minsky').textContent = det.minsky || '';
+  $('info-minsky-label').hidden = $('info-minsky').hidden = !det.minsky;
+  const facts = det.facts || [];
+  $('info-facts').innerHTML = facts.map(f => `<li>${f}</li>`).join('');
+  $('info-facts-label').hidden = $('info-facts').hidden = !facts.length;
   renderEdgeList(node.id);
-  renderMarket(node.id);
   $('info-card').scrollTop = 0;
-
-  if (node.id === 'stargate') {
-    nameEl.textContent = '★ Stargate (SPV)';
-    badgeEl.textContent = 'Joint Venture · Não é empresa operacional';
-  }
 }
 
 function renderEdgeList(id) {
   const list = EDGES.filter(e => e.from === id || e.to === id);
   $('info-edges-label').textContent = `Conexões (${list.length})`;
+  if (!list.length) {
+    $('info-edges').innerHTML = `<li class="edge-row edge-empty">O artigo não traz conexões bilaterais com valor para esta empresa. Os dados dela estão abaixo.</li>`;
+    return;
+  }
   $('info-edges').innerHTML = list.map(e => {
     const out = e.from === id;
     const other = NODE_BY_ID[out ? e.to : e.from].label;
@@ -804,7 +843,7 @@ function renderGraph(node) {
   others.forEach((otherId, i) => {
     const angle = -Math.PI / 2 + i * step;
     const ux = Math.cos(angle), uy = Math.sin(angle);
-    const sx = cx + ux * satDistX;
+    const sx = compact ? Math.max(64, Math.min(W - 64, cx + ux * satDistX)) : cx + ux * satDistX;
     const sy = cy + uy * satDistY;
     const otherNode = NODE_BY_ID[otherId];
     const edges = byOther.get(otherId);
@@ -843,13 +882,16 @@ function renderGraph(node) {
   centerEl.style.background = centerColor.bg;
   centerEl.style.color = centerColor.text;
   centerEl.style.boxShadow = `0 10px 32px ${centerColor.shadow}, inset 0 1px 0 rgba(255,255,255,0.2)`;
-  centerEl.style.fontSize = Math.max(14, Math.min(22, centerSize * 0.2)) + 'px';
+  centerEl.style.fontSize = Math.max(12, Math.min(22, centerSize * 0.2, (centerSize * 0.8) / (node.label.length * 0.62))) + 'px';
   centerEl.innerHTML = '';
   const t = document.createElement('span');
   t.textContent = node.label;
   centerEl.appendChild(t);
   centerEl.classList.remove('pop'); void centerEl.offsetWidth; centerEl.classList.add('pop');
 }
+
+const SHORT = { 'aporte de capital': 'aporte', 'compromisso de compra': 'compra', 'parceira estratégica na Série H': 'Série H', 'arrendamento e garantias (SPV)': 'SPV' };
+function shortLabel(l) { return SHORT[l] || l; }
 
 function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) {
   const wrap = document.createElement('div');
@@ -883,7 +925,7 @@ function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) 
     // Celular: uma tag curta por satélite; valores, datas e fontes ficam na lista do card
     const tagEl = document.createElement('div');
     tagEl.className = `sat-tag ${edges[0].tag}`;
-    tagEl.textContent = edges.map(e => (e.from === centerId ? '→ ' : '← ') + e.label).join(' · ');
+    tagEl.textContent = edges.map(e => (e.from === centerId ? '→ ' : '← ') + shortLabel(e.label)).join(' · ');
     wrap.appendChild(tagEl);
     $('satellites').appendChild(wrap);
     return;
@@ -920,8 +962,136 @@ function backToPhysics() {
 function lastOpenedId() { return _lastOpened; }
 
 // ═════════════════════════════════════════════════════════════════════════
-//  TELA 3 · PAINEL DE RISCO (animações de entrada)
+//  TELA 3 · PAINEL DE FRAGILIDADES (conteúdo do artigo, com animações)
 // ═════════════════════════════════════════════════════════════════════════
+const GRAU = {
+  alto:  { label: 'Alto',     color: '#EF4444' },
+  medio: { label: 'Médio',    color: '#FFBA41' },
+  baixo: { label: 'Baixo',    color: '#22C55E' },
+  sem:   { label: 'Sem grau', color: '#9CA3AF' },
+};
+
+function renderCoreChain() {
+  const links = CORE_CHAIN.map((c, i) => {
+    const g = GRAU[c.grau];
+    return `
+      <div class="chain-step reveal" style="animation-delay:${120 + i * 110}ms; border-top-color:${g.color}">
+        <div class="chain-top"><span class="chain-letter">${c.f}</span>
+          <span class="alert-badge" style="background:${g.color}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${g.color}">${g.label}</span></div>
+        <div class="chain-name">${c.name}</div>
+        <div class="chain-role">${c.role}</div>
+        <div class="chain-conf">confiança ${c.conf}</div>
+      </div>${i < CORE_CHAIN.length - 1 ? `<div class="chain-arrow reveal" style="animation-delay:${180 + i * 110}ms" aria-hidden="true">→</div>` : ''}`;
+  }).join('');
+  $('core-chain').innerHTML = `
+    <div class="chain-row">${links}</div>
+    <div class="chain-result reveal" style="animation-delay:600ms">
+      <div class="chain-result-title">${CORE_RESULT.title}</div>
+      <p>${CORE_RESULT.text}</p>
+      <p class="chain-caveat">${CORE_RESULT.caveat}</p>
+    </div>`;
+}
+
+function renderFactors() {
+  $('factors-list').innerHTML = FACTORS.map((a, i) => {
+    const g = GRAU[a.grau];
+    return `
+    <div class="alert-card reveal" style="border-left-color:${g.color}; animation-delay:${150 + i * 70}ms">
+      <div class="alert-top">
+        <span class="alert-title"><span class="factor-letter">${a.f}</span> ${a.name}</span>
+        <span class="alert-badge" style="background:${g.color}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${g.color}">${g.label}</span>
+      </div>
+      <div class="factor-meta">${a.group} · ${a.role} · confiança ${a.conf.toLowerCase()}</div>
+      <dl class="factor-grid">
+        <dt>Coreia</dt><dd>${a.kr}</dd>
+        <dt>EUA</dt><dd>${a.us}</dd>
+        <dt>Limite</dt><dd>${a.limit}</dd>
+      </dl>
+    </div>`;
+  }).join('');
+}
+
+function renderKospi() {
+  const total = KOSPI.phases.reduce((s, p) => s + p.days, 0);
+  const phases = KOSPI.phases.map((p, i) => `
+    <div class="phase reveal" style="flex:${p.days} 1 0; animation-delay:${120 + i * 120}ms">
+      <div class="phase-bar phase-${i + 1}"><span>${p.change}</span></div>
+      <div class="phase-name">${p.n} · ${p.span}</div>
+      <div class="phase-text">${p.text}</div>
+    </div>`).join('');
+  const days = KOSPI.days.map((d, i) => {
+    const t = NEWS_TYPES[d.t];
+    const up = d.v.startsWith('+');
+    return `
+      <div class="day-row reveal" style="animation-delay:${200 + i * 45}ms">
+        <span class="day-date">${d.d}</span>
+        <span class="day-var ${up ? 'up' : 'down'}">${d.v}</span>
+        <span class="day-main"><span class="day-type" style="--c:${t.color}">${t.label}</span> ${d.n}<span class="day-src">${d.s}</span></span>
+      </div>`;
+  }).join('');
+  const legend = Object.values(NEWS_TYPES).map(t => `<span class="day-type" style="--c:${t.color}">${t.label}</span>`).join('');
+  $('kospi-panel').innerHTML = `
+    <div class="kospi-head reveal">
+      <div><span class="kospi-big">${KOSPI.fall}</span><span class="kospi-sub">de ${KOSPI.peak.value} (${KOSPI.peak.date}) a ${KOSPI.trough.value} (${KOSPI.trough.date}) · BANK OF KOREA, 2026a</span></div>
+    </div>
+    <div class="phase-row" style="--total:${total}">${phases}</div>
+    <p class="kospi-note">${KOSPI.intraday}</p>
+    <div class="an-section-title" style="margin-top:18px">Dias de variação expressiva (Quadro 1)</div>
+    <div class="day-legend">${legend}</div>
+    <div class="days-card">${days}</div>
+    <p class="kospi-note">${KOSPI.reading}</p>`;
+}
+
+function renderPostures() {
+  $('thermometers').innerHTML = POSTURES.map((t, i) => {
+    const col = t.pos === null ? '#9CA3AF' : lerpColor(t.pos / 100);
+    const marker = t.pos === null ? '' : `
+          <div class="thermo-marker" style="--pos:${t.pos}%; animation-delay:${350 + i * 90}ms">
+            <div class="thermo-bubble" style="background:${col}">${t.posture}</div>
+            <div class="thermo-pointer" style="border-top-color:${col}"></div>
+          </div>`;
+    return `
+      <div class="thermo-card reveal${t.pos === null ? ' thermo-none' : ''}" style="animation-delay:${150 + i * 90}ms">
+        <div class="thermo-head">
+          <div>
+            <div class="thermo-title">${t.title}</div>
+            <div class="thermo-sub">${t.sub}</div>
+          </div>
+          <div class="thermo-posture" style="background:${col}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${col}">${t.posture}</div>
+        </div>
+        <div class="thermo-track">${marker}</div>
+        <div class="thermo-scale">
+          <span>Hedge</span><span>Especulativa</span><span>Ponzi</span>
+        </div>
+        <div class="thermo-note">${t.note}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderConcentration() {
+  $('concentration-bars').innerHTML = CONCENTRATION.map((c, i) => {
+    const col = lerpColor(Math.min(1, c.share / 100));
+    const txt = (c.plus ? '> ' : c.approx ? '~' : '') + String(c.share).replace('.', ',') + '%';
+    return `
+      <div class="conc-row">
+        <div class="conc-top">
+          <span class="conc-label">${c.label}</span>
+          <span class="conc-share">${txt}</span>
+        </div>
+        <div class="conc-track"><div class="conc-fill" style="--w:${c.share}%; background:${col}; animation-delay:${200 + i * 90}ms"></div></div>
+        <div class="conc-leader">${c.leader}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderFinancing() {
+  $('financing-list').innerHTML = FINANCING.map((r, i) => `
+    <div class="fin-row reveal" style="animation-delay:${150 + i * 60}ms">
+      <span class="fin-v">${r.v}</span>
+      <span class="fin-t">${r.t}<span class="day-src">${r.s}</span></span>
+    </div>`).join('');
+}
+
 function lerpColor(t) {
   const stops = [
     { t: 0.0, c: [34, 197, 94]  },
@@ -938,110 +1108,17 @@ function lerpColor(t) {
   return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`;
 }
 
-function renderConcernGauge() {
-  const el = $('concern-gauge');
-  const v = CONCERN.value;
-  const W = 240, H = 132, cx = W / 2, cy = 118, r = 92;
-  const start = Math.PI, end = 2 * Math.PI;
-  const col = lerpColor(v / 100);
-  const arc = (a0, a1, color, width) => {
-    const x0 = cx + Math.cos(a0) * r, y0 = cy + Math.sin(a0) * r;
-    const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
-    return `<path d="M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
-  };
-  const deg = (v / 100) * 180;
-  el.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" class="gauge-svg" role="img" aria-label="Nível de preocupação ${v} de 100">
-      ${arc(start, start + (end - start) * 0.33, '#22C55E', 13)}
-      ${arc(start + (end - start) * 0.33, start + (end - start) * 0.66, '#FFBA41', 13)}
-      ${arc(start + (end - start) * 0.66, end, '#EF4444', 13)}
-      <g class="gauge-needle" style="--deg:${deg}deg; transform-origin:${cx}px ${cy}px">
-        <line x1="${cx}" y1="${cy}" x2="${cx - r}" y2="${cy}" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"/>
-      </g>
-      <circle cx="${cx}" cy="${cy}" r="6" fill="#1a1a1a"/>
-    </svg>
-    <div class="gauge-readout">
-      <span class="gauge-value" style="color:${col}"><span id="gauge-num">${REDUCE_MOTION ? v : 0}</span><small>/100</small></span>
-      <span class="gauge-label" style="color:${col}">${CONCERN.label}</span>
-    </div>`;
-  countUp($('gauge-num'), v, 1100);
-}
-
-function countUp(el, to, ms) {
-  if (REDUCE_MOTION || !el) return;
-  const t0 = performance.now();
-  const tick = now => {
-    const k = Math.min(1, (now - t0) / ms);
-    const e = 1 - Math.pow(1 - k, 3);
-    el.textContent = Math.round(to * e);
-    if (k < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-function renderThermometers() {
-  $('thermometers').innerHTML = THERMOMETERS.map((t, i) => {
-    const col = lerpColor(t.value / 100);
-    return `
-      <div class="thermo-card reveal" style="animation-delay:${150 + i * 90}ms">
-        <div class="thermo-head">
-          <div>
-            <div class="thermo-title">${t.title}</div>
-            <div class="thermo-sub">${t.sub}</div>
-          </div>
-          <div class="thermo-posture" style="background:${col}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${col}">${t.posture}</div>
-        </div>
-        <div class="thermo-track">
-          <div class="thermo-marker" style="--pos:${t.value}%; animation-delay:${350 + i * 90}ms">
-            <div class="thermo-bubble" style="background:${col}">${t.value}</div>
-            <div class="thermo-pointer" style="border-top-color:${col}"></div>
-          </div>
-        </div>
-        <div class="thermo-scale">
-          <span>Hedge</span><span>Especulativa</span><span>Ponzi</span>
-        </div>
-        <div class="thermo-note">${t.note}</div>
-      </div>`;
-  }).join('');
-}
-
-function renderConcentration() {
-  $('concentration-bars').innerHTML = CONCENTRATION.map((c, i) => {
-    const col = lerpColor(c.share / 100);
-    return `
-      <div class="conc-row">
-        <div class="conc-top">
-          <span class="conc-label">${c.label}</span>
-          <span class="conc-share">${c.share}%</span>
-        </div>
-        <div class="conc-track"><div class="conc-fill" style="--w:${c.share}%; background:${col}; animation-delay:${200 + i * 90}ms"></div></div>
-        <div class="conc-leader">${c.leader}</div>
-      </div>`;
-  }).join('');
-}
-
-function renderAlerts() {
-  const COL = { alto: '#EF4444', medio: '#FFBA41', baixo: '#22C55E' };
-  const TXT = { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' };
-  $('alerts-list').innerHTML = ALERTS.map((a, i) => `
-    <div class="alert-card reveal" style="border-left-color:${COL[a.level]}; animation-delay:${250 + i * 70}ms">
-      <div class="alert-top">
-        <span class="alert-title">${a.title}</span>
-        <span class="alert-badge" style="background:${COL[a.level]}1f; color:#1a1a1a; box-shadow: inset 0 0 0 1.5px ${COL[a.level]}">${TXT[a.level]}</span>
-      </div>
-      <div class="alert-desc">${a.desc}</div>
-    </div>`).join('');
-}
-
 function openAnalysis(push = true) {
   closeDrawer();
   noteInteraction();
   if (push) history.pushState({ screen: 'analysis' }, '', '#analysis');
   showScreen('analysis');
-  renderConcernGauge();
-  renderThermometers();
+  renderCoreChain();
+  renderFactors();
+  renderKospi();
+  renderPostures();
   renderConcentration();
-  renderAlerts();
+  renderFinancing();
   $('analysis-scroll').scrollTop = 0;
   $('analysis-title').focus({ preventScroll: true });
 }
