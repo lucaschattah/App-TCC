@@ -398,6 +398,7 @@ const SCREENS = { physics: 'screen-physics', graph: 'screen-graph', analysis: 's
 let currentScreen = 'physics';
 function showScreen(name) {
   currentScreen = name;
+  document.body.dataset.screen = name;
   Object.entries(SCREENS).forEach(([key, id]) => {
     const el = $(id);
     const on = key === name;
