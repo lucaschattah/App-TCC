@@ -63,6 +63,7 @@ const Live = (() => {
   }
 
   function paintAll(prev) {
+    if (typeof Monitor !== 'undefined') Monitor.onData();
     paintBalls(prev);
     paintStrip(prev);
     paintAnalysisButton();
@@ -310,6 +311,7 @@ const Live = (() => {
       state.minskyAt = data.fetchedAt;
       state.minskyOk = Object.values(state.minsky).some(c => !c.error);
     } catch (e) { state.minskyOk = false; }
+    if (typeof Monitor !== 'undefined') Monitor.onData();
     paintAnalysisButton();
     if (currentScreen === 'analysis') renderAnalysis();
     if (currentScreen === 'graph' && currentNodeId) paintCycle(currentNodeId);
@@ -359,38 +361,45 @@ const Live = (() => {
   }
 
   // ═══ ALERTAS POR REGRA ═══
-  function rules() {
-    const k = state.quotes['^KS11'];
+  // Regras do artigo avaliadas sobre um retrato do mercado (ao vivo ou simulado).
+  // quotes: { símbolo: {price?, changePct} } · minsky: { id: empresa } ou null
+  function evalRules(quotes, minsky) {
+    const hasChg = q => q && !q.error && q.changePct != null;
+    const qOf = id => { const n = NODE_BY_ID[id]; return n && n.ticker ? quotes[n.ticker] : null; };
+    const k = quotes['^KS11'];
+    const kChg = hasChg(k), kPx = kChg && k.price != null;
     const R = [];
-    const kOk = okQuote(k);
-    R.push({ id: 'kospi-cb', text: 'KOSPI cai mais de 8% no dia (nível de acionamento do circuit breaker)', src: 'seção 3.3.2',
-      on: kOk && k.changePct <= -8, val: kOk ? `hoje: ${pct(k.changePct)}` : null });
-    R.push({ id: 'kospi-5', text: 'KOSPI cai 5% ou mais no dia (magnitude dos dias do Quadro 1)', src: 'Quadro 1',
-      on: kOk && k.changePct <= -5, val: kOk ? `hoje: ${pct(k.changePct)}` : null });
-    const fromRec = kOk ? (k.price / KOSPI_RECORD.value - 1) * 100 : null;
-    R.push({ id: 'kospi-bear', text: `KOSPI 20% ou mais abaixo do recorde de ${KOSPI_RECORD.date} (mercado de baixa)`, src: 'seção 3.3.2',
-      on: kOk && fromRec <= -20, val: kOk ? `agora: ${pct(fromRec)} (${nf(k.price)} pts)` : null });
-    const mem = MEMORY.map(id => [id, quoteOf(id)]).filter(([, q]) => okQuote(q));
+    R.push({ id: 'kospi-cb', text: 'KOSPI cai mais de 8% no dia', short: 'circuit breaker · seção 3.3.2', src: 'seção 3.3.2',
+      on: kChg && k.changePct <= -8, val: kChg ? `KOSPI ${pct(k.changePct)}` : null, hits: kChg && k.changePct <= -8 ? [{ id: 'kospi', label: 'KOSPI', chg: k.changePct }] : [] });
+    R.push({ id: 'kospi-5', text: 'KOSPI cai 5% ou mais no dia', short: 'magnitude dos dias do Quadro 1', src: 'Quadro 1',
+      on: kChg && k.changePct <= -5, val: kChg ? `KOSPI ${pct(k.changePct)}` : null, hits: kChg && k.changePct <= -5 ? [{ id: 'kospi', label: 'KOSPI', chg: k.changePct }] : [] });
+    const fromRec = kPx ? (k.price / KOSPI_RECORD.value - 1) * 100 : null;
+    R.push({ id: 'kospi-bear', text: 'KOSPI 20% ou mais abaixo do recorde', short: `mercado de baixa · recorde de ${KOSPI_RECORD.date}`, src: 'seção 3.3.2',
+      on: kPx && fromRec <= -20, val: kPx ? `${pct(fromRec)} do recorde (${nf(k.price)} pts)` : null, fromRec, hits: [] });
+    const mem = MEMORY.map(id => [id, qOf(id)]).filter(([, q]) => hasChg(q));
     const memHit = mem.filter(([, q]) => q.changePct <= -10);
-    R.push({ id: 'mem-10', text: 'SK Hynix ou Samsung cai 10% ou mais no dia (fator "e")', src: 'seção 3.3.3',
-      on: memHit.length > 0, val: mem.length ? mem.map(([id, q]) => `${NODE_BY_ID[id].label} ${pct(q.changePct)}`).join(' · ') : null });
-    const us = US_AI.map(id => [id, quoteOf(id)]).filter(([, q]) => okQuote(q));
+    R.push({ id: 'mem-10', text: 'SK Hynix ou Samsung cai 10% ou mais no dia', short: 'fator "e" · seção 3.3.3', src: 'seção 3.3.3',
+      on: memHit.length > 0, val: mem.length ? mem.map(([id, q]) => `${NODE_BY_ID[id].label} ${pct(q.changePct)}`).join(' · ') : null,
+      hits: memHit.map(([id, q]) => ({ id, label: NODE_BY_ID[id].label, chg: q.changePct })) });
+    const us = US_AI.map(id => [id, qOf(id)]).filter(([, q]) => hasChg(q));
+    const usHit = us.filter(([, q]) => q.changePct <= -10);
     const worst = us.slice().sort((a, b) => a[1].changePct - b[1].changePct)[0];
-    R.push({ id: 'us-10', text: 'Uma ação ligada à IA nos EUA cai 10% ou mais no dia (fator "c")', src: 'seção 3.3.1',
-      on: us.some(([, q]) => q.changePct <= -10), val: worst ? `pior hoje: ${NODE_BY_ID[worst[0]].label} ${pct(worst[1].changePct)}` : null });
-    if (state.minskyOk) {
-      const ms = Object.values(state.minsky).filter(c => !c.error);
-      const fragile = ms.filter(c => c.posture !== 'hedge');
-      const needs = ms.filter(c => c.sobra != null && c.sobra < 0);
-      R.push({ id: 'minsky', text: 'Uma empresa listada sai da postura hedge (balanço na SEC)', src: 'MINSKY, 2008, p. 230',
-        on: fragile.length > 0, val: fragile.length ? fragile.map(c => `${c.name}: ${POSTURE_LABEL[c.posture]}`).join(' · ') : `todas hedge (${ms.length})` });
-      R.push({ id: 'sobra', text: 'Uma empresa investe mais do que o caixa paga depois dos juros: a expansão depende de captação', src: 'seção 3.2.2',
-        on: needs.length > 0, val: needs.length ? needs.map(c => c.name).join(' · ') : 'nenhuma' });
-    } else {
-      R.push({ id: 'minsky', text: 'Uma empresa listada sai da postura hedge (balanço na SEC)', src: 'MINSKY, 2008, p. 230', on: false, val: null });
-      R.push({ id: 'sobra', text: 'Uma empresa investe mais do que o caixa paga depois dos juros: a expansão depende de captação', src: 'seção 3.2.2', on: false, val: null });
-    }
+    R.push({ id: 'us-10', text: 'Ação ligada à IA nos EUA cai 10% ou mais no dia', short: 'fator "c" · seção 3.3.1', src: 'seção 3.3.1',
+      on: usHit.length > 0, val: worst ? `pior: ${NODE_BY_ID[worst[0]].label} ${pct(worst[1].changePct)}` : null,
+      hits: usHit.map(([id, q]) => ({ id, label: NODE_BY_ID[id].label, chg: q.changePct })) });
+    const ms = minsky ? Object.values(minsky).filter(c => !c.error) : [];
+    const fragile = ms.filter(c => c.posture !== 'hedge');
+    const needs = ms.filter(c => c.sobra != null && c.sobra < 0);
+    R.push({ id: 'minsky', text: 'Empresa listada sai da postura hedge', short: 'balanço na SEC · Minsky', src: 'MINSKY, 2008, p. 230',
+      on: fragile.length > 0, val: ms.length ? (fragile.length ? fragile.map(c => `${c.name}: ${POSTURE_LABEL[c.posture]}`).join(' · ') : `todas hedge (${ms.length})`) : null,
+      hits: fragile.map(c => ({ id: c.id, label: c.name, posture: POSTURE_LABEL[c.posture], cobertura: c.cobertura })) });
+    R.push({ id: 'sobra', text: 'Empresa investe mais do que o caixa paga após os juros', short: 'expansão depende de captação · seção 3.2.2', src: 'seção 3.2.2',
+      on: needs.length > 0, val: ms.length ? (needs.length ? needs.map(c => c.name).join(' · ') : 'nenhuma') : null,
+      hits: needs.map(c => ({ id: c.id, label: c.name, sobra: c.sobra })) });
     return R;
+  }
+  function rules() {
+    return evalRules(state.quotes, state.minskyOk ? state.minsky : null);
   }
 
   function renderAlerts() {
@@ -459,7 +468,7 @@ const Live = (() => {
   }
 
   function renderAnalysis() {
-    renderAlerts();
+    if (typeof Monitor !== 'undefined') Monitor.render();
     renderKospiLive();
     renderMinsky();
     renderLoops();
@@ -468,7 +477,7 @@ const Live = (() => {
   function paintAnalysisButton() {
     const btn = $('analysis-btn');
     if (!btn) return;
-    const n = rules().filter(r => r.on).length;
+    const n = typeof Monitor !== 'undefined' ? Monitor.activeCount() : rules().filter(r => r.on).length;
     btn.classList.toggle('alerting', n > 0);
     const c = btn.querySelector('.analysis-count');
     if (c) c.textContent = n > 0 ? `· ${n} alerta${n > 1 ? 's' : ''}` : '';
@@ -486,5 +495,8 @@ const Live = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshQuotes(); });
   }
 
-  return { start, onCard, renderAnalysis, paintBalls: () => paintBalls(null), loops, state };
+  return {
+    start, onCard, renderAnalysis, paintBalls: () => paintBalls(null), paintAnalysisButton, loops, state, evalRules,
+    util: { nf, pct, arrow, bi, esc, hhmm, ddmm, ago, money, okQuote, quoteOf, seriesStats, sparkline, bindSpark, minskyOf, POSTURE_LABEL, KOSPI_RECORD },
+  };
 })();
