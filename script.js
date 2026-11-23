@@ -45,7 +45,7 @@ const NODES = [
   { id: 'tsmc',      label: 'TSMC',      color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
   { id: 'skhynix',   label: 'SK Hynix',  color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
   { id: 'samsung',   label: 'Samsung',   color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
-  { id: 'beignet',   label: 'Beignet',   color: 'violet', shape: 'diamond', category: 'SPV · Meta e Blue Owl' },
+  { id: 'beignet',   label: 'Beignet (SPV)', ballLabel: 'Beignet\n(SPV)', color: 'violet', shape: 'diamond', category: 'SPV · Meta e Blue Owl' },
 ];
 
 // ── CONEXÕES ── from = quem paga ou aporta; to = quem recebe.
@@ -334,6 +334,9 @@ const $ = id => document.getElementById(id);
 const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE_POINTER  = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const NODE_BY_ID = Object.fromEntries(NODES.map(n => [n.id, n]));
+// Rótulo dentro da bola (pode ter 2 linhas) e o tamanho da linha mais longa
+const ballText = n => n.ballLabel || n.label;
+const ballLen = n => Math.max(...ballText(n).split('\n').map(l => l.length));
 
 // Altura real do rodapé → variável CSS usada por chão, card e painel
 function footerH() {
@@ -380,11 +383,11 @@ function ballScale(W, H) {
   return Math.min(3, Math.max(1.3, Math.min(W / 280, H / 330)));
 }
 function nodeRadius(node, s) {
-  const fit = node.label.length * 4.1;       // raio mínimo p/ o nome caber a 12px
+  const fit = ballLen(node) * 4.1;       // raio mínimo p/ o nome caber a 12px
   return Math.max(node.radius * s, fit, 22);
 }
-function labelFont(label, r) {
-  return Math.max(12, Math.min(r * 0.34, (1.75 * r) / (label.length * 0.6), 30));
+function labelFont(len, r) {
+  return Math.max(12, Math.min(r * 0.34, (1.75 * r) / (len * 0.6), 30));
 }
 
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -490,11 +493,11 @@ function createBallLabel(node, r) {
 
   const face = document.createElement('span');
   face.className = `ball-face color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
-  face.style.fontSize = labelFont(node.label, r) + 'px';
+  face.style.fontSize = labelFont(ballLen(node), r) + 'px';
 
   const text = document.createElement('span');
   text.className = 'ball-text';
-  text.textContent = node.label;
+  text.textContent = ballText(node);
   face.appendChild(text);
   el.appendChild(face);
 
@@ -798,7 +801,7 @@ function renderGraph(node) {
   const top = 64;
   const graphH = Math.max(220, cardTop - top - 8);
   const cx = W / 2;
-  const cy = top + graphH / 2;
+  const cy = top + graphH / 2 - 18;          // sobe um pouco: os satélites de baixo levam tags embaixo
 
   const svg = $('graph-svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${innerHeight}`);
@@ -818,8 +821,9 @@ function renderGraph(node) {
   const satScale = Math.min(1.6, Math.max(1, Math.min(W, graphH) / 420));
   const centerSize = Math.round(76 * satScale);
   const compact = W < 600;
-  const satDist = Math.max(centerSize * 0.9 + 40, Math.min(W * 0.42, graphH * 0.5 - 46) - 10);
-  const satDistX = compact ? W * 0.34 : satDist;
+  const satDist = Math.max(centerSize * 0.9 + 40, Math.min(W * 0.42, graphH * 0.5 - 60) - 10);
+  // Elipse: na tela larga, usa a largura (as tags são horizontais)
+  const satDistX = compact ? W * 0.34 : Math.min(W * 0.36, Math.max(satDist * 2.2, 240));
   const satDistY = compact ? Math.max(centerSize * 0.9 + 30, graphH * 0.5 - 52) : satDist * 0.92;
 
   // Marcadores de seta (um por cor)
@@ -841,13 +845,26 @@ function renderGraph(node) {
 
   const step = (2 * Math.PI) / Math.max(others.length, 1);
   others.forEach((otherId, i) => {
-    const angle = -Math.PI / 2 + i * step;
-    const ux = Math.cos(angle), uy = Math.sin(angle);
-    const sx = compact ? Math.max(64, Math.min(W - 64, cx + ux * satDistX)) : cx + ux * satDistX;
-    const sy = cy + uy * satDistY;
+    const offset = others.length % 2 === 0 ? step / 2 : 0;   // nº par: nenhum satélite bem embaixo (atrás do card)
+    const angle = -Math.PI / 2 + offset + i * step;
+    const ax = Math.cos(angle), ay = Math.sin(angle);
     const otherNode = NODE_BY_ID[otherId];
     const edges = byOther.get(otherId);
-    const satSize = Math.round(Math.max(48, otherNode.label.length * 7.4 + 8, Math.min(84, otherNode.radius * 1.9 * satScale)));
+    const satSize = Math.round(Math.max(48, ballLen(otherNode) * 7.4 + 8, Math.min(84, otherNode.radius * 1.9 * satScale)));
+    let sx = cx + ax * satDistX;
+    const sy = cy + ay * satDistY;
+
+    // Cria, mede e empurra para dentro da tela (as tags podem ser largas)
+    const wrap = createSatellite(otherNode, edges, node.id, sx, sy, satSize, 0, 0, i, compact);
+    const half = wrap.offsetWidth / 2;
+    sx = Math.max(half + 8, Math.min(W - half - 8, sx));
+    wrap.style.left = sx + 'px';
+    wrap.style.setProperty('--dx', (cx - sx) + 'px');
+    wrap.style.setProperty('--dy', (cy - sy) + 'px');
+
+    // Direção real centro → satélite (depois do ajuste)
+    const len = Math.hypot(sx - cx, sy - cy) || 1;
+    const ux = (sx - cx) / len, uy = (sy - cy) / len;
 
     // Uma linha por relação, com deslocamento lateral e fluxo animado (pagador → recebedor)
     edges.forEach((e, k) => {
@@ -868,8 +885,6 @@ function renderGraph(node) {
       line.style.animationDelay = (120 + i * 70) + 'ms, ' + (120 + i * 70) + 'ms';
       svg.appendChild(line);
     });
-
-    createSatellite(otherNode, edges, node.id, sx, sy, satSize, cx - sx, cy - sy, i, compact);
   });
 
   const centerEl = $('center-node');
@@ -882,10 +897,10 @@ function renderGraph(node) {
   centerEl.style.background = centerColor.bg;
   centerEl.style.color = centerColor.text;
   centerEl.style.boxShadow = `0 10px 32px ${centerColor.shadow}, inset 0 1px 0 rgba(255,255,255,0.2)`;
-  centerEl.style.fontSize = Math.max(12, Math.min(22, centerSize * 0.2, (centerSize * 0.8) / (node.label.length * 0.62))) + 'px';
+  centerEl.style.fontSize = Math.max(12, Math.min(22, centerSize * 0.2, (centerSize * 0.8) / (ballLen(node) * 0.62))) + 'px';
   centerEl.innerHTML = '';
   const t = document.createElement('span');
-  t.textContent = node.label;
+  t.textContent = ballText(node);
   centerEl.appendChild(t);
   centerEl.classList.remove('pop'); void centerEl.offsetWidth; centerEl.classList.add('pop');
 }
@@ -906,11 +921,11 @@ function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) 
   ball.type = 'button';
   ball.className = `sat-ball color-${node.color}${node.shape === 'diamond' ? ' diamond' : ''}`;
   ball.style.width = ball.style.height = size + 'px';
-  ball.style.fontSize = Math.max(12, Math.min(15, (0.86 * size) / (node.label.length * 0.62))) + 'px';
+  ball.style.fontSize = Math.max(12, Math.min(15, (0.86 * size) / (ballLen(node) * 0.62))) + 'px';
   ball.setAttribute('aria-label', `${node.label}: abrir conexões`);
   const inner = document.createElement('span');
   inner.className = 'sat-inner';
-  inner.textContent = node.label;
+  inner.textContent = ballText(node);
   ball.appendChild(inner);
   ball.addEventListener('click', () => onNodeClick(node.id));
 
@@ -928,7 +943,7 @@ function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) 
     tagEl.textContent = edges.map(e => (e.from === centerId ? '→ ' : '← ') + shortLabel(e.label)).join(' · ');
     wrap.appendChild(tagEl);
     $('satellites').appendChild(wrap);
-    return;
+    return wrap;
   }
   edges.forEach(edge => {
     const tagEl = document.createElement('div');
@@ -939,6 +954,7 @@ function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) 
     wrap.appendChild(tagEl);
   });
   $('satellites').appendChild(wrap);
+  return wrap;
 }
 
 function clearGraph() {

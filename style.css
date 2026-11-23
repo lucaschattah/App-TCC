@@ -126,7 +126,8 @@ button { font-family: inherit; }
 }
 .ball-face.diamond { border-radius: 14%; rotate: 45deg; }
 .ball-face.diamond .ball-text { rotate: -45deg; }
-.ball-text { padding: 0 6%; pointer-events: none; }
+.ball-text { padding: 0 6%; pointer-events: none; white-space: pre-line; }
+.sat-inner, #center-node span { white-space: pre-line; }
 
 @media (hover: hover) {
   .ball:hover .ball-face { scale: 1.08; }
