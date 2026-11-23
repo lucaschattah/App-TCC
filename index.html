@@ -18,11 +18,12 @@
       <span></span><span></span><span></span>
     </button>
     <button class="analysis-btn" id="analysis-btn">
-      <span class="analysis-btn-dot"></span> painel de fragilidades
+      <span class="analysis-btn-dot"></span> painel de fragilidades <span class="analysis-count"></span>
     </button>
     <header class="ph-head">
       <h1>Financiamento circular na IA</h1>
-      <p>Quem financia quem na cadeia da IA · dados até 03/11/2026</p>
+      <p>Quem financia quem na cadeia da IA · conexões revisadas em 23/11/2026</p>
+      <div class="live-strip" id="live-strip" aria-live="off"></div>
       <ul class="ph-legend" aria-label="Legenda de cores">
         <li><span class="lg-dot color-blue"></span>Hyperscalers: nuvem e contratos</li>
         <li><span class="lg-dot color-amber"></span>Chips e memória: gargalos</li>
@@ -42,8 +43,14 @@
     <div id="analysis-scroll">
       <header class="an-header">
         <h1 id="analysis-title" tabindex="-1">Painel de fragilidades</h1>
-        <p>As fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Síntese do artigo, com as mesmas fontes e a mesma data de corte (03/11/2026). Não é previsão de crise.</p>
+        <p>As fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Síntese do artigo (data de corte: 03/11/2026), com sinais de mercado e balanços atualizados ao vivo. Não é previsão de crise.</p>
       </header>
+
+      <section class="an-section">
+        <div class="an-section-title"><span class="live-dot on" aria-hidden="true"></span> Ao vivo: os gatilhos estão ocorrendo hoje?</div>
+        <div id="live-gauge"></div>
+        <div id="live-alerts" class="rules-card"></div>
+      </section>
 
       <section class="an-section">
         <div class="an-section-title">Resposta do artigo: o núcleo do mecanismo</div>
@@ -57,6 +64,7 @@
 
       <section class="an-section">
         <div class="an-section-title">A queda do KOSPI</div>
+        <div id="kospi-live"></div>
         <div id="kospi-panel"></div>
       </section>
 
@@ -68,6 +76,14 @@
           <span class="dot-ponzi"></span> Ponzi: nem os juros
         </div>
         <div id="thermometers"></div>
+        <div class="an-section-title" style="margin-top:22px"><span class="live-dot on" aria-hidden="true"></span> Posturas calculadas com os balanços na SEC</div>
+        <p class="an-method">Caixa das operações dos últimos 12 meses (FCO) contra juros pagos e dívida que vence em 12 meses. Hedge: FCO ≥ juros + principal. Especulativa: FCO cobre só os juros. Ponzi: FCO não cobre os juros (MINSKY, 2008, p. 230). Laboratórios não listados e empresas estrangeiras que não reportam em XBRL ficam de fora.</p>
+        <div id="live-minsky"></div>
+      </section>
+
+      <section class="an-section">
+        <div class="an-section-title">Cadeia de promessas: ciclos completos (seção 3.2.2)</div>
+        <div id="cycle-loops"></div>
       </section>
 
       <section class="an-section">
@@ -105,16 +121,19 @@
         <span id="info-badge"></span>
       </div>
       <div id="info-desc"></div>
+      <div id="info-market"></div>
       <div class="info-sub-label" id="info-edges-label">Conexões</div>
       <ul id="info-edges" class="edges-card"></ul>
+      <div id="info-cycle"></div>
       <div class="info-sub-label">Poder: o que pode impor</div>
       <div id="info-power" class="info-quote"></div>
       <div class="info-sub-label">Exposição: do que depende</div>
       <div id="info-exposure" class="info-quote"></div>
       <div class="info-sub-label" id="info-minsky-label">Postura de Minsky</div>
       <div id="info-minsky" class="info-quote"></div>
-      <div class="info-sub-label" id="info-facts-label">No artigo</div>
+      <div class="info-sub-label" id="info-facts-label">Fatos e fontes</div>
       <ul id="info-facts" class="facts-list"></ul>
+      <div id="info-news"></div>
     </div>
   </div>
 
@@ -123,12 +142,12 @@
   <aside id="drawer" aria-label="Menu" inert>
     <div class="drawer-head">
       <div class="drawer-title">Financiamento circular na IA</div>
-      <div class="drawer-sub">Produto aplicado do TCC · dados até 03/11/2026</div>
+      <div class="drawer-sub">Produto aplicado do TCC · conexões revisadas em 23/11/2026 · mercado ao vivo</div>
     </div>
     <button class="drawer-nav" id="drawer-home">◍ Mapa de empresas</button>
     <button class="drawer-nav" id="drawer-analysis"><span class="analysis-btn-dot"></span> Painel de fragilidades</button>
     <div id="drawer-companies"></div>
-    <div class="drawer-foot">Baseado no artigo de TCC de Lucas Chattah (Relações Internacionais, Belas Artes SP, 2026). Mesmas fontes e mesma data de corte do artigo: BIS, FMI, Fed, Bank of Korea, FSC, formulários na SEC e imprensa de referência.</div>
+    <div class="drawer-foot">Baseado no artigo de TCC de Lucas Chattah (Relações Internacionais, Belas Artes SP, 2026). Fontes do artigo (BIS, FMI, Fed, Bank of Korea, FSC, SEC e imprensa), comunicados das empresas e dados ao vivo de Yahoo Finance, Google Notícias e SEC EDGAR.</div>
   </aside>
 
   <!-- Legenda fixa (visível nas duas telas) -->
@@ -141,5 +160,6 @@
 
   <script src="vendor/matter.min.js"></script>
   <script src="script.js"></script>
+  <script src="live.js"></script>
 </body>
 </html>

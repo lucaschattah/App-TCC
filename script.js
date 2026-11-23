@@ -5,7 +5,8 @@
 //  Citações no formato do artigo: (AUTOR, ano, página).
 // ═════════════════════════════════════════════════════════════════════════
 
-const DATA_CUTOFF = '03/11/2026';
+const DATA_CUTOFF = '03/11/2026';        // data de corte do artigo
+const DATA_UPDATED = '23/11/2026';       // conexões revisadas a partir de comunicados e imprensa
 const ARTICLE = {
   title: 'Fragilidades do mercado acionário na era da inteligência artificial: o caso do KOSPI (2026) e o mercado norte-americano',
   author: 'Lucas Chattah',
@@ -29,44 +30,75 @@ const LEGEND = [
 ];
 
 // ── NÓS ── (empresas da seção 3.2 + fabricantes de memória do caso coreano)
+// ticker: cotação ao vivo (Yahoo Finance) · news: busca de manchetes (Google Notícias)
 // O raio NÃO é arbitrário: é calculado pelo número de conexões documentadas (ver abaixo).
 const NODES = [
-  { id: 'openai',    label: 'OpenAI',    color: 'coral',  shape: 'circle',  category: 'Laboratório de IA' },
-  { id: 'anthropic', label: 'Anthropic', color: 'coral',  shape: 'circle',  category: 'Laboratório de IA' },
-  { id: 'coreweave', label: 'CoreWeave', color: 'coral',  shape: 'circle',  category: 'Neocloud' },
-  { id: 'microsoft', label: 'Microsoft', color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
-  { id: 'amazon',    label: 'Amazon',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
-  { id: 'google',    label: 'Google',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
-  { id: 'meta',      label: 'Meta',      color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
-  { id: 'oracle',    label: 'Oracle',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler' },
-  { id: 'nvidia',    label: 'Nvidia',    color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
-  { id: 'amd',       label: 'AMD',       color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
-  { id: 'broadcom',  label: 'Broadcom',  color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
-  { id: 'tsmc',      label: 'TSMC',      color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips' },
-  { id: 'skhynix',   label: 'SK Hynix',  color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
-  { id: 'samsung',   label: 'Samsung',   color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul' },
-  { id: 'beignet',   label: 'Beignet (SPV)', ballLabel: 'Beignet\n(SPV)', color: 'violet', shape: 'diamond', category: 'SPV · Meta e Blue Owl' },
+  { id: 'openai',    label: 'OpenAI',    color: 'coral',  shape: 'circle',  category: 'Laboratório de IA', news: 'OpenAI' },
+  { id: 'anthropic', label: 'Anthropic', color: 'coral',  shape: 'circle',  category: 'Laboratório de IA', ticker: 'ANT', news: 'Anthropic' },
+  { id: 'coreweave', label: 'CoreWeave', color: 'coral',  shape: 'circle',  category: 'Neocloud', ticker: 'CRWV', news: 'CoreWeave' },
+  { id: 'nebius',    label: 'Nebius',    color: 'coral',  shape: 'circle',  category: 'Neocloud', ticker: 'NBIS', news: 'Nebius' },
+  { id: 'microsoft', label: 'Microsoft', color: 'blue',   shape: 'circle',  category: 'Hyperscaler', ticker: 'MSFT', news: 'Microsoft AI' },
+  { id: 'amazon',    label: 'Amazon',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler', ticker: 'AMZN', news: 'Amazon AWS AI' },
+  { id: 'google',    label: 'Google',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler', ticker: 'GOOGL', news: 'Google Alphabet AI' },
+  { id: 'meta',      label: 'Meta',      color: 'blue',   shape: 'circle',  category: 'Hyperscaler', ticker: 'META', news: 'Meta AI data center' },
+  { id: 'oracle',    label: 'Oracle',    color: 'blue',   shape: 'circle',  category: 'Hyperscaler', ticker: 'ORCL', news: 'Oracle cloud AI' },
+  { id: 'nvidia',    label: 'Nvidia',    color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips', ticker: 'NVDA', news: 'Nvidia' },
+  { id: 'amd',       label: 'AMD',       color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips', ticker: 'AMD', news: 'AMD AI chips' },
+  { id: 'broadcom',  label: 'Broadcom',  color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips', ticker: 'AVGO', news: 'Broadcom AI' },
+  { id: 'tsmc',      label: 'TSMC',      color: 'amber',  shape: 'circle',  category: 'Fornecedora de chips', ticker: 'TSM', news: 'TSMC' },
+  { id: 'skhynix',   label: 'SK Hynix',  color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul', ticker: '000660.KS', news: 'SK hynix' },
+  { id: 'samsung',   label: 'Samsung',   color: 'amber',  shape: 'circle',  category: 'Memória · Coreia do Sul', ticker: '005930.KS', news: 'Samsung Electronics chips' },
+  { id: 'beignet',   label: 'Beignet (SPV)', ballLabel: 'Beignet\n(SPV)', color: 'violet', shape: 'diamond', category: 'SPV · Meta e Blue Owl', news: 'Meta Blue Owl Hyperion' },
+];
+
+// Índices acompanhados ao vivo (o KOSPI é o caso do artigo; o S&P 500 e o SOX, o mercado comparado)
+const INDICES = [
+  { symbol: '^KS11', label: 'KOSPI' },
+  { symbol: '^GSPC', label: 'S&P 500' },
+  { symbol: '^SOX',  label: 'Semicondutores (SOX)' },
 ];
 
 // ── CONEXÕES ── from = quem paga ou aporta; to = quem recebe.
-// Aportes de capital e compromissos de compra: rede de Rungcharoenkitkul (2026),
-// reproduzida na Figura 1 do artigo (seção 3.2.2). Só entram os valores legíveis na figura.
-const FIG1 = 'RUNGCHAROENKITKUL, 2026, Fig. 1b (Figura 1 do artigo)';
+// Valores tirados do TEXTO de comunicados, formulários na SEC e imprensa (não só da figura).
+// Inclui acordos posteriores à data de corte do artigo.
 const EDGES = [
-  { from: 'microsoft', to: 'openai',    tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 13 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'openai',    to: 'microsoft', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 250 bi', date: 'até jul. 2026', source: FIG1 },
-  { from: 'openai',    to: 'oracle',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 300 bi', date: 'até jul. 2026', source: FIG1 },
-  { from: 'openai',    to: 'amazon',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 38 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'openai',    to: 'amd',       tag: 'tag-hardware', label: 'compromisso de compra', value: 'US$ 90 bi', date: 'até jul. 2026', source: FIG1 },
-  { from: 'openai',    to: 'coreweave', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 22 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'amazon',    to: 'anthropic', tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 13 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'anthropic', to: 'amazon',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 100 bi', date: 'até jul. 2026', source: FIG1 },
-  { from: 'google',    to: 'anthropic', tag: 'tag-equity', label: 'aporte de capital',     value: 'US$ 12 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'anthropic', to: 'google',    tag: 'tag-cloud',  label: 'compromisso de compra', value: 'US$ 25 bi',  date: 'até jul. 2026', source: FIG1 },
-  { from: 'meta',      to: 'coreweave', tag: 'tag-cloud',  label: 'compromisso de compra', value: 'n/d',        date: 'até jul. 2026', source: FIG1 },
-  { from: 'meta',      to: 'beignet',   tag: 'tag-spv',    label: 'arrendamento e garantias (SPV)', value: 'títulos de US$ 27,3 bi, rating A+', date: '23/10/2025', source: 'S&P GLOBAL RATINGS, 2025' },
-  { from: 'samsung',   to: 'anthropic', tag: 'tag-equity', label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
-  { from: 'skhynix',   to: 'anthropic', tag: 'tag-equity', label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
+  // OpenAI
+  { from: 'microsoft', to: 'openai',    tag: 'tag-equity',   label: 'aporte de capital',     value: 'US$ 13,8 bi (~27% da OpenAI)', date: '28/10/2025', source: 'MICROSOFT, 10-Q, nota 17; OPENAI, 2025' },
+  { from: 'openai',    to: 'microsoft', tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 250 bi em Azure',          date: '28/10/2025', source: 'OPENAI; MICROSOFT, 2025' },
+  { from: 'openai',    to: 'oracle',    tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 300 bi em ~5 anos',        date: '10/09/2025', source: 'WSJ, 2025; contrato mantido após cancelamento da expansão de Abilene (BLOOMBERG, mar. 2026)' },
+  { from: 'amazon',    to: 'openai',    tag: 'tag-equity',   label: 'aporte de capital',     value: 'US$ 50 bi (35 condicionais)',  date: '27/02/2026', source: 'OPENAI, 2026 (rodada com Nvidia e SoftBank)' },
+  { from: 'openai',    to: 'amazon',    tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 38 bi → US$ 100 bi',       date: '03/11/2025; ampliado em 2026', source: 'AMAZON; OPENAI, 2025; TECH TIMES, 2026 (8 anos, com 2 GW de Trainium)' },
+  { from: 'nvidia',    to: 'openai',    tag: 'tag-equity',   label: 'aporte de capital',     value: 'US$ 30 bi',                    date: '27/02/2026', source: 'OPENAI, 2026' },
+  { from: 'openai',    to: 'nvidia',    tag: 'tag-hardware', label: 'compromisso de compra', value: '5 GW de sistemas Vera Rubin',  date: '27/02/2026', source: 'OPENAI, 2026 (3 GW de inferência e 2 GW de treino)' },
+  { from: 'openai',    to: 'amd',       tag: 'tag-hardware', label: 'compromisso de compra', value: '6 GW de GPUs',                 date: '06/10/2025', source: 'AMD; OPENAI, 2025 ("dezenas de bilhões" de receita para a AMD)' },
+  { from: 'amd',       to: 'openai',    tag: 'tag-equity',   label: 'warrant de ações',      value: 'até 160 mi de ações da AMD',   date: '06/10/2025', source: 'AMD; OPENAI, 2025 (liberadas por metas de entrega)' },
+  { from: 'openai',    to: 'broadcom',  tag: 'tag-hardware', label: 'compromisso de compra', value: '10 GW de chips sob medida',    date: '13/10/2025', source: 'OPENAI; BROADCOM, 2025 (valor não divulgado)' },
+  { from: 'openai',    to: 'coreweave', tag: 'tag-cloud',    label: 'compromisso de compra', value: 'até US$ 22,4 bi',              date: '25/09/2025', source: 'COREWEAVE, 2025' },
+  { from: 'openai',    to: 'samsung',   tag: 'tag-hardware', label: 'carta de intenções',    value: 'memória para o Stargate',      date: '01/10/2025', source: 'OPENAI, 2025 (até 900 mil wafers de DRAM por mês, com a SK Hynix)' },
+  { from: 'openai',    to: 'skhynix',   tag: 'tag-hardware', label: 'carta de intenções',    value: 'memória para o Stargate',      date: '01/10/2025', source: 'OPENAI, 2025 (até 900 mil wafers de DRAM por mês, com a Samsung)' },
+  // Anthropic
+  { from: 'amazon',    to: 'anthropic', tag: 'tag-equity',   label: 'aporte de capital',     value: 'US$ 13 bi + até US$ 20 bi',    date: 'abr. 2026', source: 'AMAZON, 2026 (US$ 8 bi até 2025, US$ 5 bi novos e até US$ 20 bi por metas)' },
+  { from: 'anthropic', to: 'amazon',    tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 100 bi, até 5 GW',         date: 'abr. 2026', source: 'AMAZON, 2026; Figura 1 do artigo' },
+  { from: 'google',    to: 'anthropic', tag: 'tag-equity',   label: 'aporte de capital',     value: 'US$ 10 bi + até US$ 30 bi',    date: '24/04/2026', source: 'ANTHROPIC; GOOGLE, 2026 (avaliação de US$ 350 bi)' },
+  { from: 'anthropic', to: 'google',    tag: 'tag-cloud',    label: 'compromisso de compra', value: '~3,5 GW de TPU a partir de 2027', date: '06/04/2026', source: 'ANTHROPIC, 2026 (chips desenhados com a Broadcom)' },
+  { from: 'microsoft', to: 'anthropic', tag: 'tag-equity',   label: 'aporte de capital',     value: 'até US$ 5 bi',                 date: '18/11/2025', source: 'ANTHROPIC; MICROSOFT; NVIDIA, 2025' },
+  { from: 'anthropic', to: 'microsoft', tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 30 bi em Azure',           date: '18/11/2025', source: 'ANTHROPIC; MICROSOFT; NVIDIA, 2025' },
+  { from: 'nvidia',    to: 'anthropic', tag: 'tag-equity',   label: 'aporte de capital',     value: 'até US$ 10 bi + ~US$ 10 bi no IPO', date: '18/11/2025 e 12/11/2026', source: 'ANTHROPIC; MICROSOFT; NVIDIA, 2025; BLOOMBERG, 2026' },
+  { from: 'anthropic', to: 'nvidia',    tag: 'tag-hardware', label: 'compromisso de compra', value: 'até 1 GW de sistemas',         date: '18/11/2025', source: 'ANTHROPIC; MICROSOFT; NVIDIA, 2025 (Grace Blackwell e Vera Rubin)' },
+  { from: 'samsung',   to: 'anthropic', tag: 'tag-equity',   label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
+  { from: 'skhynix',   to: 'anthropic', tag: 'tag-equity',   label: 'parceira estratégica na Série H', value: 'n/d', date: '28/05/2026', source: 'ANTHROPIC, 2026a' },
+  // Neoclouds e SPV
+  { from: 'meta',      to: 'coreweave', tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 14,2 bi até 2031',         date: '30/09/2025', source: 'COREWEAVE, 8-K, 2025' },
+  { from: 'nvidia',    to: 'coreweave', tag: 'tag-cloud',    label: 'garantia de compra',    value: 'US$ 6,3 bi em capacidade ociosa', date: 'set. 2025', source: 'COREWEAVE, 8-K, 2025 (compra o que não for vendido, até 2032)' },
+  { from: 'microsoft', to: 'coreweave', tag: 'tag-cloud',    label: 'maior cliente',         value: '71% da receita (2T25)',        date: '2T 2025', source: 'COREWEAVE, 10-Q, 2025' },
+  { from: 'microsoft', to: 'nebius',    tag: 'tag-cloud',    label: 'compromisso de compra', value: 'US$ 17,4 bi (até 19,4) até 2031', date: '08/09/2025', source: 'NEBIUS, 2025' },
+  { from: 'meta',      to: 'google',    tag: 'tag-cloud',    label: 'compromisso de compra', value: '≥ US$ 10 bi em 6 anos',        date: 'ago. 2025', source: 'THE INFORMATION; REUTERS, 2025' },
+  { from: 'meta',      to: 'beignet',   tag: 'tag-spv',      label: 'arrendamento e garantias (SPV)', value: 'títulos de US$ 27,3 bi, rating A+', date: '23/10/2025', source: 'S&P GLOBAL RATINGS, 2025' },
+  // Chips e memória
+  { from: 'oracle',    to: 'nvidia',    tag: 'tag-hardware', label: 'compra de chips',       value: '~US$ 40 bi em GB200',          date: 'mai. 2025', source: 'FINANCIAL TIMES, 2025 (para o Stargate de Abilene)' },
+  { from: 'nvidia',    to: 'skhynix',   tag: 'tag-hardware', label: 'carta de intenções',    value: '> US$ 500 bi com o SK Group',  date: '25/07/2026', source: 'NVIDIA, 2026 (não vinculante: HBM e fábrica de IA de 2 GW)' },
+  { from: 'samsung',   to: 'nvidia',    tag: 'tag-hardware', label: 'compra de chips',       value: '50 mil GPUs',                  date: '31/10/2025', source: 'NVIDIA, 2025' },
+  { from: 'nvidia',    to: 'tsmc',      tag: 'tag-hardware', label: 'fabricação sob encomenda', value: 'n/d',                       date: 'ano fiscal 2026', source: 'NVIDIA CORPORATION, 10-K, 2026' },
 ];
 
 // Raio = 14 + 4 × nº de conexões (teto 36): tamanho medido, não "relevância" arbitrária
@@ -89,10 +121,12 @@ const DETAILS = {
     facts: [
       'Microsoft aporta capital na OpenAI e a OpenAI se compromete a comprar nuvem da Microsoft: exemplo de financiamento circular citado no artigo (RUNGCHAROENKITKUL, 2026, p. 3).',
       'Na rede do BIS, os aportes de capital somam cerca de US$ 46 bilhões, e os compromissos de compra, cerca de US$ 879 bilhões (RUNGCHAROENKITKUL, 2026).',
+      'Rodada de 27/02/2026: Amazon (US$ 50 bi), Nvidia (US$ 30 bi) e SoftBank (US$ 30 bi); os dois primeiros também vendem capacidade à OpenAI (OPENAI, 2026).',
+      'Em fev. 2026, a OpenAI passou a projetar ~US$ 600 bi em computação até 2030, abaixo dos US$ 1,4 tri anunciados em 2025; o Stargate virou "termo guarda-chuva" para contratos de aluguel (TOM\'S HARDWARE, 2026).',
     ],
   },
   anthropic: {
-    desc: 'Maior laboratório de IA por valor; não listado em bolsa (avaliação de rodada privada).',
+    desc: 'Laboratório de IA; abriu capital na Nasdaq (ANT) em 19/11/2026.',
     power: 'Recebe aportes de hyperscalers e de fabricantes de memória.',
     exposure: 'Compromissos futuros de US$ 895,4 bilhões, cerca de 19 vezes a receita do 2º trimestre de 2026 anualizada (US$ 46,2 bi); US$ 447,5 bi vencem até o fim de 2030 e US$ 213,8 bi são rescindíveis ou condicionais (ANTHROPIC, 2026b, p. 140, 174).',
     minsky: 'Não classificado no artigo: sem os fluxos de caixa e as obrigações de dívida, a postura não pode ser definida (MINSKY, 2008, p. 230). Os compromissos são contratuais, e não dívida atual.',
@@ -100,6 +134,7 @@ const DETAILS = {
       'Série H: US$ 65 bilhões captados a uma avaliação de US$ 965 bilhões, em 28/05/2026 (ANTHROPIC, 2026a).',
       'Em 28/05/2026, valia cerca de 21 vezes a receita anualizada, contra 4 vezes no agregado de 35 empresas de software listadas nos EUA (Figura 2 do artigo).',
       'Samsung e SK Hynix entraram na Série H como parceiras estratégicas de infraestrutura, o que por si não demonstra financiamento circular (ANTHROPIC, 2026a).',
+      'IPO em 19/11/2026: 980 milhões de ações a US$ 83 (US$ 81,3 bi captados); a Nvidia comprou ~US$ 10 bi na colocação privada simultânea (BLOOMBERG, 2026).',
     ],
   },
   coreweave: {
@@ -108,6 +143,15 @@ const DETAILS = {
     exposure: 'Como laboratórios e SPVs, tende a absorver o risco: depende de crédito, contratos futuros e novos aportes para sustentar a expansão (seção 3.1).',
     facts: [
       'Recebe compromissos de compra da OpenAI e da Meta na rede mapeada pelo BIS (RUNGCHAROENKITKUL, 2026, Fig. 1b).',
+      'A Nvidia, sua fornecedora de GPUs e acionista com mais de 5%, garantiu a compra de até US$ 6,3 bi da capacidade que não for vendida (COREWEAVE, 2025; REUTERS, 2025).',
+    ],
+  },
+  nebius: {
+    desc: 'Neocloud: aluga capacidade de GPU para IA (Nasdaq: NBIS).',
+    power: 'Vende capacidade computacional a hyperscalers.',
+    exposure: 'Como as demais neoclouds, depende de um grande contrato e de crédito para construir a capacidade vendida (seção 3.1).',
+    facts: [
+      'Contrato com a Microsoft de US$ 17,4 bi, podendo chegar a US$ 19,4 bi, até 2031 (NEBIUS, 2025).',
     ],
   },
   microsoft: {
@@ -158,6 +202,8 @@ const DETAILS = {
     exposure: 'Receita concentrada em poucos compradores: dois clientes diretos responderam por 22% e 14% da receita no exercício encerrado em janeiro de 2026 (NVIDIA CORPORATION, 2026). Fator "e", grau alto.',
     facts: [
       'Em 27/01/2025, o modelo de baixo custo da DeepSeek derrubou a Nvidia em cerca de 17%, com perda de US$ 593 bilhões em valor de mercado, recorde para uma empresa em um pregão (VALETKEVITCH, 2025). Fator "c", grau alto.',
+      'Aporta capital na OpenAI e na Anthropic e recebe delas compromissos de compra de GPUs: o mesmo desenho circular da seção 3.2.2 (OPENAI, 2026; ANTHROPIC, 2025).',
+      'Em 12/11/2026, Jensen Huang renunciou ao cargo de CEO; a CFO Colette Kress assumiu interinamente (NVIDIA, 8-K, 2026).',
     ],
   },
   amd: {
@@ -481,6 +527,7 @@ function addBall(node, i, r, x, y) {
   labelEls[i] = el;
   el.style.transform = `translate3d(${x - r}px, ${y - r}px, 0)`;
   requestAnimationFrame(() => el.classList.add('in'));
+  if (typeof Live !== 'undefined') Live.paintBalls();
 }
 
 function createBallLabel(node, r) {
@@ -499,6 +546,12 @@ function createBallLabel(node, r) {
   text.className = 'ball-text';
   text.textContent = ballText(node);
   face.appendChild(text);
+  // variação do dia (preenchida pela camada ao vivo); só nas bolas em que cabe
+  const chg = document.createElement('span');
+  chg.className = 'ball-chg';
+  chg.setAttribute('aria-hidden', 'true');
+  if (r < 34 || !node.ticker) chg.hidden = true;
+  face.appendChild(chg);
   el.appendChild(face);
 
   // Teclado (Enter/Espaço) → click com detail 0
@@ -770,6 +823,7 @@ function fillInfoCard(node) {
   $('info-facts').innerHTML = facts.map(f => `<li>${f}</li>`).join('');
   $('info-facts-label').hidden = $('info-facts').hidden = !facts.length;
   renderEdgeList(node.id);
+  if (typeof Live !== 'undefined') Live.onCard(node);
   $('info-card').scrollTop = 0;
 }
 
@@ -777,7 +831,7 @@ function renderEdgeList(id) {
   const list = EDGES.filter(e => e.from === id || e.to === id);
   $('info-edges-label').textContent = `Conexões (${list.length})`;
   if (!list.length) {
-    $('info-edges').innerHTML = `<li class="edge-row edge-empty">O artigo não traz conexões bilaterais com valor para esta empresa. Os dados dela estão abaixo.</li>`;
+    $('info-edges').innerHTML = `<li class="edge-row edge-empty">Sem conexões bilaterais documentadas com valor para esta empresa. Os dados dela estão abaixo.</li>`;
     return;
   }
   $('info-edges').innerHTML = list.map(e => {
@@ -821,6 +875,7 @@ function renderGraph(node) {
   const satScale = Math.min(1.6, Math.max(1, Math.min(W, graphH) / 420));
   const centerSize = Math.round(76 * satScale);
   const compact = W < 600;
+  const dense = others.length > (W < 1100 ? 4 : 6);           // muitos vizinhos: tag curta, sem nome repetido (detalhes na lista do card)
   const satDist = Math.max(centerSize * 0.9 + 40, Math.min(W * 0.42, graphH * 0.5 - 60) - 10);
   // Elipse: na tela larga, usa a largura (as tags são horizontais)
   const satDistX = compact ? W * 0.34 : Math.min(W * 0.36, Math.max(satDist * 2.2, 240));
@@ -850,12 +905,12 @@ function renderGraph(node) {
     const ax = Math.cos(angle), ay = Math.sin(angle);
     const otherNode = NODE_BY_ID[otherId];
     const edges = byOther.get(otherId);
-    const satSize = Math.round(Math.max(48, ballLen(otherNode) * 7.4 + 8, Math.min(84, otherNode.radius * 1.9 * satScale)));
+    const satSize = Math.round(Math.max(48, ballLen(otherNode) * 7.4 + 8, Math.min(dense && compact ? 54 : 84, otherNode.radius * 1.9 * satScale)));
     let sx = cx + ax * satDistX;
     const sy = cy + ay * satDistY;
 
     // Cria, mede e empurra para dentro da tela (as tags podem ser largas)
-    const wrap = createSatellite(otherNode, edges, node.id, sx, sy, satSize, 0, 0, i, compact);
+    const wrap = createSatellite(otherNode, edges, node.id, sx, sy, satSize, 0, 0, i, compact || dense, dense);
     const half = wrap.offsetWidth / 2;
     sx = Math.max(half + 8, Math.min(W - half - 8, sx));
     wrap.style.left = sx + 'px';
@@ -905,10 +960,11 @@ function renderGraph(node) {
   centerEl.classList.remove('pop'); void centerEl.offsetWidth; centerEl.classList.add('pop');
 }
 
-const SHORT = { 'aporte de capital': 'aporte', 'compromisso de compra': 'compra', 'parceira estratégica na Série H': 'Série H', 'arrendamento e garantias (SPV)': 'SPV' };
+const SHORT = { 'aporte de capital': 'aporte', 'compromisso de compra': 'compra', 'parceira estratégica na Série H': 'Série H', 'arrendamento e garantias (SPV)': 'SPV',
+  'carta de intenções': 'intenção', 'warrant de ações': 'warrant', 'garantia de compra': 'garantia', 'fabricação sob encomenda': 'fabricação', 'compra de chips': 'chips', 'maior cliente': 'cliente' };
 function shortLabel(l) { return SHORT[l] || l; }
 
-function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) {
+function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact, dense) {
   const wrap = document.createElement('div');
   wrap.className = 'satellite';
   wrap.style.left = x + 'px';
@@ -934,13 +990,16 @@ function createSatellite(node, edges, centerId, x, y, size, dx, dy, i, compact) 
   nameEl.textContent = node.label;
 
   wrap.appendChild(ball);
-  wrap.appendChild(nameEl);
+  if (!dense) wrap.appendChild(nameEl);
 
   if (compact) {
     // Celular: uma tag curta por satélite; valores, datas e fontes ficam na lista do card
     const tagEl = document.createElement('div');
     tagEl.className = `sat-tag ${edges[0].tag}`;
-    tagEl.textContent = edges.map(e => (e.from === centerId ? '→ ' : '← ') + shortLabel(e.label)).join(' · ');
+    const both = edges.some(e => e.from === centerId) && edges.some(e => e.to === centerId);
+    tagEl.textContent = both && innerWidth < 600 ? '⇄ ida e volta'
+      : edges.map(e => (e.from === centerId ? '→ ' : '← ') + shortLabel(e.label)).join(' · ');
+    if (tagEl.textContent.startsWith('⇄')) tagEl.style.whiteSpace = 'nowrap';
     wrap.appendChild(tagEl);
     $('satellites').appendChild(wrap);
     return wrap;
@@ -1135,6 +1194,7 @@ function openAnalysis(push = true) {
   renderPostures();
   renderConcentration();
   renderFinancing();
+  if (typeof Live !== 'undefined') Live.renderAnalysis();
   $('analysis-scroll').scrollTop = 0;
   $('analysis-title').focus({ preventScroll: true });
 }
@@ -1209,6 +1269,7 @@ document.addEventListener('DOMContentLoaded', () => {
   closeDrawer();
   showScreen('physics');
   initPhysics();
+  if (typeof Live !== 'undefined') Live.start();
 
   // Toque/clique no vazio da tela 1 → onda
   $('screen-physics').addEventListener('pointerdown', e => {

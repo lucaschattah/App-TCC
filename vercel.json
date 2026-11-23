@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/minsky.js": { "maxDuration": 30 },
+    "api/quotes.js": { "maxDuration": 15 },
+    "api/news.js": { "maxDuration": 10 }
+  }
+}
