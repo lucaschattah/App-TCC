@@ -1117,3 +1117,29 @@ body[data-screen="analysis"] #legend-footer { background: rgba(255,255,255,0.96)
 .mon-btn-light:hover:not(:disabled) { background: #F3F4F6; }
 .mon-h1 { font-size: 30px; }
 #screen-analysis.monitor { background: #FFFFFF; }
+
+/* Investidores: carteira dentro da rede */
+.mon-exposure { background: #111827; color: #D1D5DB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; }
+.mon-exposure strong { font-size: 19px; line-height: 1.35; color: #FFFFFF; }
+.mon-exposure .mon-k { color: #D1D5DB; }
+.mon-exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mon-exp-grid div { background: #1F2937; border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; }
+.mon-exp-grid b { font-size: 24px; color: #FFFFFF; }
+.mon-exposure .mon-check { color: #E5E7EB; }
+.mon-lev-warn { background: #FEF3C7; color: #78350F; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+@media (max-width: 600px) { .mon-exp-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Como funciona */
+.how-wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.how-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .how-grid, .how-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.how-card { border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: #374151; background: #fff; }
+.how-card h3, .how-answer h3 { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -0.01em; }
+.how-card b { color: #111827; }
+.how-n { font-size: 13px; font-weight: 800; color: #1D4ED8; }
+.how-sub { font-size: 14px; color: #4B5563; line-height: 1.5; }
+.how-answer { background: #F7F8FA; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.how-deep { border: 1px solid #E5E7EB; border-radius: 14px; padding: 4px 16px; }
+.how-deep > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: #111827; }
+.how-deep .metodo-sheet { background: #fff; padding: 8px 0 16px; }

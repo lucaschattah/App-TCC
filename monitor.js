@@ -50,6 +50,7 @@ const Monitor = (() => {
     { id: 'anthropic', node: 'anthropic', name: 'Anthropic (API)', use: 'modelos' },
   ];
   const VENDOR = Object.fromEntries(VENDORS.map(v => [v.id, v]));
+  const FEW_BUYERS = ['skhynix', 'samsung', 'nvidia', 'amd', 'broadcom', 'tsmc'];
   const CHECKS = ['Prazo e cláusula de saída do contrato revisados', 'Fornecedor alternativo testado', 'Dados e modelos exportáveis'];
 
   // ── retrato simulado: 02/07/2026 (só valores do artigo) ──
@@ -213,6 +214,28 @@ const Monitor = (() => {
       feed.innerHTML = cards.map(cardHTML).join('');
     }
 
+    // Sua carteira dentro da rede
+    const exp = $('mon-exposure');
+    if (exp) {
+      const L = Live.loops();
+      const netNodes = new Set(L.flatMap(x => [x.investor, x.lab]));
+      const ids = prefs.watch.filter(id => NODE_BY_ID[id]);
+      const inNet = ids.filter(id => netNodes.has(id));
+      const risk = ids.filter(id => NODE_BY_ID[id].color === 'coral');
+      const few = ids.filter(id => FEW_BUYERS.includes(id));
+      const names = arr => arr.map(id => NODE_BY_ID[id].label).join(', ');
+      exp.innerHTML = ids.length ? `
+        <span class="mon-k">Sua carteira · ${ids.length} ativo${ids.length > 1 ? 's' : ''}</span>
+        <strong>${inNet.length} de ${ids.length} posições estão na mesma rede de investimento e compra${inNet.length ? ' (' + esc(names(inNet)) + ')' : ''}.</strong>
+        <div class="mon-exp-grid">
+          <div><b>${risk.length}</b><span>assume${risk.length === 1 ? '' : 'm'} o risco da cadeia${risk.length ? ': ' + esc(names(risk)) : ''}</span></div>
+          <div><b>${few.length}</b><span>depende${few.length === 1 ? '' : 'm'} de poucos compradores de IA${few.length ? ': ' + esc(names(few)) : ''}</span></div>
+        </div>
+        <span>${inNet.length + few.length > 1 ? 'Se a expectativa sobre a IA for revista, essas posições tendem a se mover juntas: diversificar entre elas protege menos do que parece. Foi o que aconteceu com Samsung e SK Hynix na Coreia em 2026.' : 'Pouca exposição à rede nesta carteira.'}</span>
+        <label class="mon-check mon-lev"><input type="checkbox" data-lev="1"${prefs.lev ? ' checked' : ''}> Tenho ETF alavancado (2× ou 3×) de ações de IA ou de semicondutores</label>
+        ${prefs.lev ? '<span class="mon-lev-warn">Na Coreia, foi a alavancagem que transformou quedas em tombos: esses ETFs rebalanceiam todo dia e ampliam o movimento nos dois sentidos (+2 a 4 pontos em um movimento de 10%, pelo BIS).</span>' : ''}` : `<span class="mon-k">Sua carteira</span><strong>Adicione abaixo as ações que você tem para ver a exposição à rede.</strong>`;
+    }
+
     // Minha lista
     const rows = prefs.watch.filter(id => NODE_BY_ID[id]).map(id => {
       const n = NODE_BY_ID[id];
@@ -234,7 +257,7 @@ const Monitor = (() => {
     }).join('');
     $('mon-watch').innerHTML = prefs.watch.length ? `<table class="mon-table">
       <thead><tr><th>Ativo</th><th class="num">Preço</th><th class="num">Dia</th><th class="num">Desde o recorde do KOSPI</th><th>Por que observar</th><th class="act"><span class="sr-only">Ações</span></th></tr></thead>
-      <tbody>${rows}</tbody></table>` : `<div class="mon-empty">Sua lista está vazia. Adicione um ativo acima.</div>`;
+      <tbody>${rows}</tbody></table>` : `<div class="mon-empty">Sua carteira está vazia. Adicione um ativo acima.</div>`;
     const avail = NODES.filter(n => n.ticker && !prefs.watch.includes(n.id));
     $('mon-add-select').innerHTML = avail.map(n => `<option value="${n.id}">${esc(n.label)} (${esc(n.ticker)})</option>`).join('');
     $('mon-add-form').hidden = !avail.length;
@@ -428,6 +451,8 @@ const Monitor = (() => {
     root.addEventListener('change', e => {
       const c = e.target.closest('input[data-check]');
       if (c) { prefs.checks[c.dataset.check] = c.checked; save(); }
+      const lv = e.target.closest('input[data-lev]');
+      if (lv) { prefs.lev = lv.checked; save(); render(); }
     });
   }
   function todayLine() {
