@@ -204,10 +204,10 @@ const Monitor = (() => {
           <div class="mon-alert-foot"><span>${esc(c.src)}</span>${c.node && NODE_BY_ID[c.node] ? `<button type="button" class="mon-link" data-open="${c.node}">Abrir ${esc(NODE_BY_ID[c.node].label)} →</button>` : ''}</div>
         </article>`;
     const mv = $('mon-moves');
-    if (mv) mv.innerHTML = moves.length ? moves.map(cardHTML).join('') : `<div class="mon-empty">Nenhum ativo da sua lista variou 5% ou mais hoje.</div>`;
+    if (mv) mv.innerHTML = moves.length ? moves.map(cardHTML).join('') : `<div class="mon-empty">${!snap.sim && !Live.state.quotesOk ? 'Sem cotações ao vivo agora.' : 'Nenhum ativo da sua lista variou 5% ou mais hoje.'}</div>`;
     const feed = $('mon-feed');
     if (!snap.sim && !Live.state.quotesOk) {
-      feed.innerHTML = `<div class="mon-empty">${Live.state.quotesOk === false ? 'Sem cotações ao vivo agora: não dá para avaliar as regras de mercado. Use "Simular 02/07/2026" para ver como os alertas aparecem.' : 'Carregando cotações…'}</div>`;
+      feed.innerHTML = `<div class="mon-empty">${Live.state.quotesOk === false ? 'Sem cotações ao vivo agora: não dá para avaliar as regras de mercado. Use "Ver um caso real: 02/07/2026" para ver como os sinais aparecem.' : 'Carregando cotações…'}</div>`;
     } else if (!cards.length) {
       feed.innerHTML = `<div class="mon-empty"><strong>Nenhum sinal aceso agora.</strong>${closest(snap)}</div>`;
     } else {
@@ -228,8 +228,8 @@ const Monitor = (() => {
         <span class="mon-k">Sua carteira · ${ids.length} ativo${ids.length > 1 ? 's' : ''}</span>
         <strong>${inNet.length} de ${ids.length} posições estão na mesma rede de investimento e compra${inNet.length ? ' (' + esc(names(inNet)) + ')' : ''}.</strong>
         <div class="mon-exp-grid">
-          <div><b>${risk.length}</b><span>assume${risk.length === 1 ? '' : 'm'} o risco da cadeia${risk.length ? ': ' + esc(names(risk)) : ''}</span></div>
-          <div><b>${few.length}</b><span>depende${few.length === 1 ? '' : 'm'} de poucos compradores de IA${few.length ? ': ' + esc(names(few)) : ''}</span></div>
+          <div><b>${risk.length}</b> <span>assume${risk.length === 1 ? '' : 'm'} o risco da cadeia${risk.length ? ': ' + esc(names(risk)) : ''}</span></div>
+          <div><b>${few.length}</b> <span>depende${few.length === 1 ? '' : 'm'} de poucos compradores de IA${few.length ? ': ' + esc(names(few)) : ''}</span></div>
         </div>
         <span>${inNet.length + few.length > 1 ? 'Se a expectativa sobre a IA for revista, essas posições tendem a se mover juntas: diversificar entre elas protege menos do que parece. Foi o que aconteceu com Samsung e SK Hynix na Coreia em 2026.' : 'Pouca exposição à rede nesta carteira.'}</span>
         <label class="mon-check mon-lev"><input type="checkbox" data-lev="1"${prefs.lev ? ' checked' : ''}> Tenho ETF alavancado (2× ou 3×) de ações de IA ou de semicondutores</label>

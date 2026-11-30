@@ -1200,7 +1200,7 @@ function lerpColor(t) {
 function openAnalysis(push = true) {
   closeDrawer();
   noteInteraction();
-  if (push) history.pushState({ screen: 'analysis' }, '', '#analysis');
+  if (push && !(history.state && history.state.screen === 'analysis')) history.pushState({ screen: 'analysis' }, '', '#analysis');
   showScreen('analysis');
   renderCoreChain();
   renderFactors();

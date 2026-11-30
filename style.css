@@ -1143,3 +1143,6 @@ body[data-screen="analysis"] #legend-footer { background: rgba(255,255,255,0.96)
 .how-deep { border: 1px solid #E5E7EB; border-radius: 14px; padding: 4px 16px; }
 .how-deep > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: #111827; }
 .how-deep .metodo-sheet { background: #fff; padding: 8px 0 16px; }
+/* Tabelas largas rolam dentro do cartão, não a página inteira (celular) */
+.mon-main > *, .mon-side > *, .mon-card { min-width: 0; }
+.mon-table-wrap { max-width: 100%; position: relative; }
