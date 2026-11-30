@@ -22,14 +22,17 @@
     </button>
     <header class="ph-head">
       <h1>Financiamento circular na IA</h1>
-      <p>Quem financia quem na cadeia da IA · conexões revisadas em 23/11/2026</p>
+      <p class="today-line" id="today-line" aria-live="polite"></p>
+      <div class="doors">
+        <button type="button" class="door door-emp" id="door-empresas"><span class="door-k">Para empresas</span><span class="door-rest"> meus fornecedores de IA</span> →</button>
+        <button type="button" class="door door-inv" id="door-investidores"><span class="door-k">Para investidores</span><span class="door-rest"> sinais de hoje</span> →</button>
+      </div>
       <div class="live-strip" id="live-strip" aria-live="off"></div>
       <ul class="ph-legend" aria-label="Legenda de cores">
-        <li><span class="lg-dot color-blue"></span>Hyperscalers: nuvem e contratos</li>
-        <li><span class="lg-dot color-amber"></span>Chips e memória: gargalos</li>
-        <li><span class="lg-dot color-coral"></span>Laboratórios e neoclouds: absorvem o risco</li>
-        <li><span class="lg-dot lg-diamond color-violet"></span>SPV: dívida fora do balanço</li>
-        <li class="lg-size">tamanho = nº de conexões</li>
+        <li><span class="lg-dot color-blue"></span>Nuvem e contratos</li>
+        <li><span class="lg-dot color-amber"></span>Chips e memória</li>
+        <li><span class="lg-dot color-coral"></span>Modelos e GPUs: assumem o risco</li>
+        <li><span class="lg-dot lg-diamond color-violet"></span>Dívida fora do balanço (SPV)</li>
       </ul>
       <p class="hint" id="hint" aria-live="polite"></p>
     </header>
@@ -45,13 +48,13 @@
           <button class="mon-back" id="analysis-back-btn" aria-label="Voltar para o mapa (Esc)">← mapa</button>
           <h1 id="analysis-title" tabindex="-1">Monitor de fragilidades</h1>
           <div class="mon-tabs" role="tablist" aria-label="Visão">
-            <button type="button" role="tab" id="tabbtn-carteira" aria-controls="tab-carteira" data-tab="carteira">Carteira</button>
-            <button type="button" role="tab" id="tabbtn-fornecedores" aria-controls="tab-fornecedores" data-tab="fornecedores">Fornecedores</button>
-            <button type="button" role="tab" id="tabbtn-metodo" aria-controls="tab-metodo" data-tab="metodo">Método</button>
+            <button type="button" role="tab" id="tabbtn-fornecedores" aria-controls="tab-fornecedores" data-tab="fornecedores">Para empresas</button>
+            <button type="button" role="tab" id="tabbtn-carteira" aria-controls="tab-carteira" data-tab="carteira">Para investidores</button>
+            <button type="button" role="tab" id="tabbtn-metodo" aria-controls="tab-metodo" data-tab="metodo">Como funciona</button>
           </div>
         </div>
         <div class="mon-head-right">
-          <button type="button" class="mon-btn" id="mon-sim" aria-pressed="false">Simular 02/07/2026</button>
+          <button type="button" class="mon-btn" id="mon-sim" aria-pressed="false">Ver um caso real: 02/07/2026</button>
           <span class="mon-status" id="mon-status" aria-live="polite"></span>
           <button type="button" class="mon-btn" id="mon-notify"></button>
         </div>
@@ -59,13 +62,21 @@
       <p class="mon-sim-banner" id="mon-sim-banner" hidden>Simulação: o monitor como teria aparecido em 02/07/2026, um dos dias do Quadro 1 do artigo. Só entram valores do artigo; o resto aparece como —.</p>
 
       <section id="tab-carteira" role="tabpanel" aria-labelledby="tabbtn-carteira" class="mon-panel">
+        <div class="mon-vendor-head">
+          <h2 class="mon-h1">Sua carteira está concentrada na mesma rede?</h2>
+          <p class="mon-lead">Para quem investe em empresas de IA. Monte sua carteira abaixo: o app mostra quantas posições dependem umas das outras, quais assumem o risco da cadeia e quais sinais da queda coreana estão acesos hoje. Informa; não recomenda compra ou venda.</p>
+        </div>
         <div class="mon-grid">
           <div class="mon-main">
-            <h2 class="mon-h2">O que mudou</h2>
+            <section class="mon-exposure" id="mon-exposure" aria-live="polite"></section>
+            <h2 class="mon-h2 mon-h2-gap">Sinais acesos agora</h2>
+            <p class="mon-note">Sete sinais que apareceram antes ou durante a queda da bolsa coreana em 2026. Nenhum prevê crise sozinho: mostram onde o mercado está sensível.</p>
             <div id="mon-feed" class="mon-feed"></div>
+            <h2 class="mon-h2 mon-h2-gap">Movimentos da sua lista</h2>
+            <div id="mon-moves" class="mon-feed"></div>
             <section class="mon-card">
               <div class="mon-card-head">
-                <h2 class="mon-h2">Minha lista</h2>
+                <h2 class="mon-h2">Sua carteira</h2>
                 <form class="mon-add" id="mon-add-form">
                   <label class="sr-only" for="mon-add-select">Ativo para adicionar</label>
                   <select id="mon-add-select"></select>
@@ -73,13 +84,13 @@
                 </form>
               </div>
               <div id="mon-watch" class="mon-table-wrap"></div>
-              <p class="mon-note">O sino avisa quando o ativo varia 5% ou mais no dia. A lista fica salva neste navegador.</p>
+              <p class="mon-note">O sino avisa quando o ativo varia 5% ou mais no dia, para cima ou para baixo. A carteira fica salva neste navegador.</p>
             </section>
           </div>
           <aside class="mon-side">
             <section class="mon-card" id="mon-kospi"></section>
             <section class="mon-card">
-              <div class="mon-card-head"><h2 class="mon-h2">Minhas regras</h2><span class="mon-note" id="mon-rules-count"></span></div>
+              <div class="mon-card-head"><h2 class="mon-h2">Os 7 sinais</h2><span class="mon-note" id="mon-rules-count"></span></div>
               <div id="mon-rules"></div>
             </section>
           </aside>
@@ -89,8 +100,8 @@
       <section id="tab-fornecedores" role="tabpanel" aria-labelledby="tabbtn-fornecedores" class="mon-panel" hidden>
         <div class="mon-card-head mon-vendor-head">
           <div>
-            <h2 class="mon-h1">Fornecedores de nuvem e IA da sua empresa</h2>
-            <p class="mon-lead">O app acompanha se cada fornecedor paga as próprias dívidas com o caixa da operação e se ele está preso a outro fornecedor seu por um ciclo de aporte e compra (seção 3.2.2 do artigo).</p>
+            <h2 class="mon-h1">Seus fornecedores de IA estão na mesma rede?</h2>
+            <p class="mon-lead">Para Risco, TI, Jurídico e Compras. Adicione quem sua empresa contrata: o app mostra se eles estão ligados entre si por investimentos e contratos de compra e quem depende de dinheiro novo para crescer.</p>
           </div>
           <form class="mon-add" id="mon-vendor-form">
             <label class="sr-only" for="mon-vendor-select">Fornecedor para adicionar</label>
@@ -98,20 +109,81 @@
             <button type="submit" class="mon-btn">+ adicionar</button>
           </form>
         </div>
+        <div id="mon-summary"></div>
         <div id="mon-corr"></div>
         <div id="mon-vendors" class="mon-vendors"></div>
+        <section class="mon-card mon-area" aria-labelledby="jur-h">
+          <span class="mon-k">Jurídico</span>
+          <h3 class="mon-h3" id="jur-h">O contrato protege a empresa se a capacidade não vier?</h3>
+          <blockquote class="mon-quote">“contracted capacity may be delayed, repriced, reduced, or not delivered”<span>Anthropic, prospecto de abertura de capital, nov. 2026</span></blockquote>
+          <div class="mon-checks-grid">
+            <label class="mon-check"><input type="checkbox" data-check="jur:0"> Capacidade garantida e multa por não entrega</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:1"> Limite e aviso prévio para reajuste de preço</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:2"> Saída sem multa se o serviço for reduzido</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:3"> Exportação de dados e configurações na saída</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:4"> Mudança de controle do fornecedor</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:5"> Uso de capacidade de terceiros (subcontratação)</label>
+          </div>
+          <p class="mon-note">Lista de revisão, não é aconselhamento jurídico. As marcações ficam salvas neste navegador.</p>
+        </section>
+        <section class="mon-card mon-area" aria-labelledby="cmp-h">
+          <span class="mon-k">Compras</span>
+          <h3 class="mon-h3" id="cmp-h">Três perguntas para a próxima renovação</h3>
+          <ol class="mon-qs">
+            <li>Quanto da sua capacidade foi construída para contratos com laboratórios de IA?</li>
+            <li>O que acontece com o nosso contrato se um desses clientes reduzir o compromisso?</li>
+            <li>A expansão que nos atende depende de nova dívida ou de empresas criadas fora do balanço?</li>
+          </ol>
+        </section>
+        <p class="mon-note">Próxima versão: ligar os sistemas da empresa a cada fornecedor (TI) e importar o inventário de aplicações.</p>
       </section>
 
       <section id="tab-metodo" role="tabpanel" aria-labelledby="tabbtn-metodo" class="mon-panel" hidden>
-        <div class="metodo-sheet">
-          <header class="an-header">
-            <h2 class="an-h">De onde vêm as regras</h2>
-            <p>As regras e o método vêm do artigo: as fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Dados do artigo até 03/11/2026; mercado e balanços ao vivo. Não é previsão de crise.</p>
-          </header>
-          <section class="an-section">
-            <div class="an-section-title">Resposta do artigo: o núcleo do mecanismo</div>
+        <div class="how-wrap">
+          <h2 class="mon-h1">Como o app funciona</h2>
+          <p class="mon-lead">Três passos: dados públicos entram, regras tiradas de uma pesquisa acadêmica os leem, e o resultado aparece no mapa, na página de cada empresa e nas abas para empresas e investidores.</p>
+          <div class="how-grid">
+            <article class="how-card"><span class="how-n">1 · Fontes</span><h3>O que entra</h3>
+              <p><b>Cotações</b> · Yahoo Finance, a cada minuto</p>
+              <p><b>Balanços</b> · SEC: caixa, juros, dívida que vence em 12 meses e investimento</p>
+              <p><b>Ligações</b> · investimentos e contratos entre empresas, cada um com documento e data</p>
+              <p><b>Notícias</b> · só manchetes sobre investimento, dívida e contratos</p></article>
+            <article class="how-card"><span class="how-n">2 · Regras</span><h3>Como é lido</h3>
+              <p><b>7 sinais</b> que apareceram antes ou durante a queda da bolsa coreana em 2026</p>
+              <p><b>Postura financeira</b> de cada empresa (Minsky):</p>
+              <p class="how-sub">Paga as contas com o próprio caixa (hedge) · paga só os juros (especulativa) · depende de dinheiro novo (Ponzi)</p>
+              <p><b>Sobra</b> = caixa − investimento − juros. Negativa: a expansão depende de captação.</p></article>
+            <article class="how-card"><span class="how-n">3 · O que você vê</span><h3>Onde aparece</h3>
+              <p><b>Mapa</b> · quem vende nuvem, quem faz chips e quem assume o risco</p>
+              <p><b>Empresa</b> · ligações com fonte, ciclos de investimento e compra, postura</p>
+              <p><b>Para empresas</b> · se os seus fornecedores estão na mesma rede</p>
+              <p><b>Para investidores</b> · se a sua carteira está na mesma rede e os sinais de hoje</p></article>
+          </div>
+          <section class="how-answer">
+            <h3>A conclusão da pesquisa, que o app acompanha</h3>
+            <p class="how-sub">O mecanismo que derrubou a bolsa coreana tem quatro elos. Nos EUA, todos estão presentes em grau médio ou alto.</p>
             <div id="core-chain"></div>
           </section>
+          <div class="how-grid how-grid-2">
+            <article class="how-card"><h3>O que o app não faz</h3>
+              <p>Não prevê crise: mostra por onde um choque passaria.</p>
+              <p>Não prova fraude nem risco sistêmico: as ligações são interdependência documentada.</p>
+              <p>Não testa contágio entre mercados (Forbes e Rigobon, 2002).</p>
+              <p>Não dá nota única de risco: a pesquisa não estima o peso de cada fator.</p></article>
+            <article class="how-card"><h3>Limites dos dados</h3>
+              <p>Três ligações vêm de imprensa, não de comunicado: OpenAI → Amazon, Meta → Google, Oracle → Nvidia.</p>
+              <p>A carta de intenções Nvidia–SK Group não é vinculante.</p>
+              <p>Fora do cálculo de postura: OpenAI (não listada) e empresas que não reportam no padrão da SEC (SK Hynix, Samsung, TSMC).</p>
+              <p>Dados da pesquisa até 03/11/2026; ligações revisadas em 23/11/2026.</p></article>
+          </div>
+          <details class="how-deep">
+            <summary>Ver a pesquisa em detalhe: fator a fator, a queda do KOSPI, posturas, ciclos, concentração e financiamento</summary>
+            <div class="metodo-sheet">
+          <header class="an-header">
+            <h2 class="an-h">A pesquisa por trás das regras</h2>
+            <p>As regras e o método vêm do artigo: as fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Dados do artigo até 03/11/2026; mercado e balanços ao vivo. Não é previsão de crise.</p>
+          </header>
+
 
           <section class="an-section">
             <div class="an-section-title">Fator a fator (Quadro 2)</div>
@@ -159,6 +231,8 @@
                 <footer class="an-cite">
         Base: CHATTAH, Lucas. <em>Fragilidades do mercado acionário na era da inteligência artificial: o caso do KOSPI (2026) e o mercado norte-americano</em>. Artigo (Relações Internacionais) — Centro Universitário Belas Artes de São Paulo, 2026.
       </footer>
+            </div>
+          </details>
         </div>
       </section>
       <p class="mon-disclaimer">Não é recomendação de investimento: o monitor avisa e explica, a decisão é sua. Cotações: Yahoo Finance (podem ter atraso). Balanços: SEC EDGAR. Notícias: Google Notícias.</p>
@@ -211,10 +285,11 @@
 
   <!-- Legenda fixa (visível nas duas telas) -->
   <div id="legend-footer">
-    As conexões mostradas representam interdependência financeira e comercial documentada.
+    <span class="lf-long">As conexões mostradas representam interdependência financeira e comercial documentada.
     Isso não constitui prova de fraude, manipulação de receitas ou risco sistêmico já materializado —
     apenas evidencia estruturas de financiamento circular com potencial de amplificar concentração de risco
-    (fonte: BIS Working Paper No. 1367).
+    (fonte: BIS Working Paper No. 1367).</span>
+    <span class="lf-short">Ligações documentadas entre empresas: não são prova de fraude nem de risco sistêmico (BIS Working Paper No. 1367).</span>
   </div>
 
   <script src="vendor/matter.min.js"></script>

@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:14d')}&${lang}`;
   try {
     const xml = await getText(url);
-    const items = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 6).map(block => {
+    const items = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 15).map(block => {
       const source = tag(block, 'source');
       let title = tag(block, 'title');
       if (source && title.endsWith(' - ' + source)) title = title.slice(0, -(source.length + 3));

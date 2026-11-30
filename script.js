@@ -424,6 +424,7 @@ let idleTimer = null;
 let canvasCtx = null, dpr = 1;
 let running = false;
 let webStart = Infinity;
+let threadFrame = 0;
 
 // Escala das bolas: cresce com a tela (projetor) sem sumir no celular
 function ballScale(W, H) {
@@ -454,7 +455,7 @@ function teardownPhysics() {
 
 function sizeCanvas() {
   const c = $('physics-canvas');
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   c.width = innerWidth * dpr;
   c.height = innerHeight * dpr;
   canvasCtx = c.getContext('2d');
@@ -479,6 +480,17 @@ function initPhysics() {
 
   const s = ballScale(W, H);
   NODES.forEach((node, i) => { radii[i] = nodeRadius(node, s); });
+  // As bolas precisam caber entre o cabeçalho e o rodapé: se a área somada passa
+  // de ~40% do espaço livre, todas encolhem na mesma proporção (nada fica cortado
+  // nem cobre o título). A física não muda.
+  const head = document.querySelector('.ph-head');
+  const headBottom = head ? head.getBoundingClientRect().bottom + 12 : 0;
+  const freeArea = W * Math.max(120, floorY - headBottom);
+  const ballArea = radii.reduce((t, r) => t + Math.PI * r * r, 0);
+  if (ballArea > 0.4 * freeArea) {
+    const f = Math.sqrt((0.4 * freeArea) / ballArea);
+    radii.forEach((r, i) => { radii[i] = Math.max(18, r * f); });
+  }
 
   Events.on(engine, 'afterUpdate', onAfterUpdate);
   Events.on(engine, 'collisionStart', onCollision);
@@ -587,7 +599,8 @@ function onAfterUpdate() {
     }
   }
   syncLabels();
-  drawThreads();
+  threadFrame = (threadFrame + 1) % 2;
+  if (threadFrame === 0 || hoverId || drag) drawThreads();
 }
 
 // "Squash" quando a bola bate forte no chão ou em outra bola
@@ -762,8 +775,8 @@ function resumePhysics() {
 function showHint() {
   const h = $('hint');
   h.textContent = FINE_POINTER
-    ? 'clique em uma empresa · arraste as bolas · clique no vazio'
-    : 'toque em uma empresa · arraste as bolas';
+    ? 'passe o mouse para ver as ligações · clique para abrir a empresa · arraste as bolas'
+    : 'toque em uma empresa para ver as ligações · arraste as bolas';
   if (!interacted) h.classList.add('show');
 }
 function noteInteraction() {
@@ -1023,8 +1036,20 @@ function clearGraph() {
   $('center-node').textContent = '';
 }
 
+// Trava contra clique duplo em "voltar": o segundo history.back() sairia do app
+let backing = false;
+function safeBack() {
+  if (backing) return true;
+  if (history.state && history.state.screen) {
+    backing = true;
+    setTimeout(() => { backing = false; }, 800);
+    history.back();
+    return true;
+  }
+  return false;
+}
 function goBack() {
-  if (history.state && history.state.screen) { history.back(); return; }
+  if (safeBack()) return;
   backToPhysics();
 }
 function backToPhysics() {
@@ -1187,7 +1212,7 @@ function lerpColor(t) {
 function openAnalysis(push = true) {
   closeDrawer();
   noteInteraction();
-  if (push) history.pushState({ screen: 'analysis' }, '', '#analysis');
+  if (push && !(history.state && history.state.screen === 'analysis')) history.pushState({ screen: 'analysis' }, '', '#analysis');
   showScreen('analysis');
   renderCoreChain();
   renderFactors();
@@ -1201,7 +1226,7 @@ function openAnalysis(push = true) {
 }
 
 function closeAnalysis() {
-  if (history.state && history.state.screen) { history.back(); return; }
+  if (safeBack()) return;
   showScreen('physics');
 }
 
@@ -1246,7 +1271,7 @@ function routeFromState(state) {
   backToPhysics();
 }
 
-window.addEventListener('popstate', e => routeFromState(e.state));
+window.addEventListener('popstate', e => { backing = false; routeFromState(e.state); });
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -1286,9 +1311,12 @@ document.addEventListener('DOMContentLoaded', () => {
   $('drawer-home').addEventListener('click', () => {
     closeDrawer();
     if (currentScreen === 'physics') return;
-    if (history.state && history.state.screen) history.back(); else backToPhysics();
+    if (!safeBack()) backToPhysics();
   });
   $('drawer-analysis').addEventListener('click', () => openAnalysis());
+  // Duas portas: empresa (fornecedores) e investidor (sinais de hoje)
+  $('door-empresas').addEventListener('click', () => { Monitor.setTab('fornecedores'); openAnalysis(); });
+  $('door-investidores').addEventListener('click', () => { Monitor.setTab('carteira'); openAnalysis(); });
 
   // Links diretos: #analysis, #menu, #company=<id>
   const h = location.hash;

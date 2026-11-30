@@ -10,7 +10,7 @@ const Monitor = (() => {
 
   // ── preferências salvas neste navegador ──
   const DEFAULTS = {
-    tab: 'carteira',
+    tab: 'fornecedores',
     watch: ['skhynix', 'samsung', 'nvidia', 'microsoft', 'oracle', 'coreweave', 'anthropic'],
     bells: { skhynix: true, samsung: true, nvidia: true },
     off: {},
@@ -20,6 +20,7 @@ const Monitor = (() => {
   };
   let prefs = load();
   let sim = false;
+  let lastSummary = () => '';
   function load() {
     try {
       const p = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -30,11 +31,11 @@ const Monitor = (() => {
 
   // Elo do mecanismo a que cada empresa está exposta (seções 3.1 a 3.3)
   const ELO = {
-    skhynix: 'e · memória', samsung: 'e · memória',
-    nvidia: 'e · clientes concentrados', amd: 'e · clientes concentrados', broadcom: 'e · clientes concentrados', tsmc: 'e · gargalo de fabricação',
-    microsoft: 'circular · laboratórios', amazon: 'circular · laboratórios', google: 'circular · laboratórios',
-    meta: 'b · capex e SPV', oracle: 'circular · dívida', coreweave: 'neocloud · dívida', nebius: 'neocloud · dívida',
-    anthropic: 'circular · captação',
+    skhynix: 'vende memória a poucos compradores de IA (e)', samsung: 'vende memória a poucos compradores de IA (e)',
+    nvidia: 'poucos clientes são boa parte da receita (e)', amd: 'poucos clientes são boa parte da receita (e)', broadcom: 'poucos clientes são boa parte da receita (e)', tsmc: 'fabricação concentrada (e)',
+    microsoft: 'investe em laboratórios que compram dela (g)', amazon: 'investe em laboratórios que compram dela (g)', google: 'investe em laboratórios que compram dele (g)',
+    meta: 'gasto alto em IA e dívida fora do balanço (b)', oracle: 'contratos com laboratórios e dívida (g)', coreweave: 'aluga GPUs com dinheiro emprestado (g)', nebius: 'aluga GPUs com dinheiro emprestado (g)',
+    anthropic: 'compromissos maiores que a receita (g)',
   };
 
   // Fornecedores que uma empresa contrata, ligados à empresa do mapa
@@ -49,6 +50,7 @@ const Monitor = (() => {
     { id: 'anthropic', node: 'anthropic', name: 'Anthropic (API)', use: 'modelos' },
   ];
   const VENDOR = Object.fromEntries(VENDORS.map(v => [v.id, v]));
+  const FEW_BUYERS = ['skhynix', 'samsung', 'nvidia', 'amd', 'broadcom', 'tsmc'];
   const CHECKS = ['Prazo e cláusula de saída do contrato revisados', 'Fornecedor alternativo testado', 'Dados e modelos exportáveis'];
 
   // ── retrato simulado: 02/07/2026 (só valores do artigo) ──
@@ -89,7 +91,7 @@ const Monitor = (() => {
   function activeCount() {
     if (!Live.state.quotesOk) return 0;
     const a = alerts({ quotes: Live.state.quotes, minsky: Live.state.minskyOk ? Live.state.minsky : null });
-    return a.on.length + a.personal.length;
+    return a.on.length;
   }
 
   // Texto de cada alerta: o que aconteceu, por que importa, o que observar
@@ -147,7 +149,7 @@ const Monitor = (() => {
   }
 
   function renderHead() {
-    ['carteira', 'fornecedores', 'metodo'].forEach(t => {
+    ['fornecedores', 'carteira', 'metodo'].forEach(t => {
       const on = prefs.tab === t;
       $('tabbtn-' + t).setAttribute('aria-selected', on);
       $('tabbtn-' + t).tabIndex = on ? 0 : -1;
@@ -155,7 +157,7 @@ const Monitor = (() => {
     });
     const simBtn = $('mon-sim');
     simBtn.setAttribute('aria-pressed', sim);
-    simBtn.textContent = sim ? 'Simulando 02/07/2026 · voltar a hoje' : 'Simular 02/07/2026';
+    simBtn.textContent = sim ? 'Vendo 02/07/2026 · voltar a hoje' : 'Ver um caso real: 02/07/2026';
     simBtn.classList.toggle('on', sim);
     $('mon-sim-banner').hidden = !sim;
     const st = $('mon-status');
@@ -178,23 +180,18 @@ const Monitor = (() => {
     const cards = [];
     a.on.forEach(r => {
       const x = explain(r, snap);
-      if (x) cards.push({ tag: 'Regra', sev: 'hi', ...x });
+      if (x) cards.push({ tag: 'Sinal aceso', sev: 'hi', ...x });
     });
+    const moves = [];
     a.personal.forEach(p => {
       if (a.on.some(r => r.hits.some(h => h.id === p.id))) return;   // já está num alerta de regra
-      cards.push({ tag: 'Sua lista', sev: p.chg < 0 ? 'hi' : 'up', title: `${p.label} ${p.chg < 0 ? 'cai' : 'sobe'} ${pct(p.chg).replace(/^[+−]/, '')}`, val: pct(p.chg),
-        why: `Elo exposto: ${ELO[p.id] || '—'}. Você pediu aviso para variações de 5% ou mais.`,
-        next: 'Abra a empresa para ver conexões, ciclo de aporte e compra e notícias.', src: snap.sim ? 'MOON, 2026' : 'Yahoo Finance', node: p.id });
+      moves.push({ tag: p.chg < 0 ? 'Queda' : 'Alta', sev: p.chg < 0 ? 'hi' : 'up', title: `${p.label} ${p.chg < 0 ? 'cai' : 'sobe'} ${pct(p.chg).replace(/^[+−]/, '')}`, val: pct(p.chg),
+        why: `${ELO[p.id] ? ELO[p.id].charAt(0).toUpperCase() + ELO[p.id].slice(1) + '.' : ''} Você pediu aviso para variações de 5% ou mais.`,
+        next: 'Abra a empresa para ver as ligações, o ciclo de investimento e compra e as notícias.', src: snap.sim ? 'MOON, 2026' : 'Yahoo Finance', node: p.id });
     });
     if (snap.sim) SIM.news.forEach(n => cards.push({ tag: 'Notícia', sev: 'news', title: n.title, val: 'notícia', why: n.why, next: n.next, src: n.src, node: 'meta' }));
 
-    const feed = $('mon-feed');
-    if (!snap.sim && !Live.state.quotesOk) {
-      feed.innerHTML = `<div class="mon-empty">${Live.state.quotesOk === false ? 'Sem cotações ao vivo agora: não dá para avaliar as regras de mercado. Use "Simular 02/07/2026" para ver como os alertas aparecem.' : 'Carregando cotações…'}</div>`;
-    } else if (!cards.length) {
-      feed.innerHTML = `<div class="mon-empty"><strong>Nenhuma regra ligada foi acionada agora.</strong>${closest(snap)}</div>`;
-    } else {
-      feed.innerHTML = cards.map((c, i) => `
+    const cardHTML = (c, i) => `
         <article class="mon-alert sev-${c.sev} reveal" style="animation-delay:${i * 60}ms">
           <div class="mon-alert-top">
             <span class="mon-alert-title"><span class="mon-tag">${esc(c.tag)}</span><strong>${esc(c.title)}</strong></span>
@@ -205,7 +202,38 @@ const Monitor = (() => {
             <div><span class="mon-k">O que observar a seguir</span><span>${esc(c.next)}</span></div>
           </div>
           <div class="mon-alert-foot"><span>${esc(c.src)}</span>${c.node && NODE_BY_ID[c.node] ? `<button type="button" class="mon-link" data-open="${c.node}">Abrir ${esc(NODE_BY_ID[c.node].label)} →</button>` : ''}</div>
-        </article>`).join('');
+        </article>`;
+    const mv = $('mon-moves');
+    if (mv) mv.innerHTML = moves.length ? moves.map(cardHTML).join('') : `<div class="mon-empty">${!snap.sim && !Live.state.quotesOk ? 'Sem cotações ao vivo agora.' : 'Nenhum ativo da sua lista variou 5% ou mais hoje.'}</div>`;
+    const feed = $('mon-feed');
+    if (!snap.sim && !Live.state.quotesOk) {
+      feed.innerHTML = `<div class="mon-empty">${Live.state.quotesOk === false ? 'Sem cotações ao vivo agora: não dá para avaliar as regras de mercado. Use "Ver um caso real: 02/07/2026" para ver como os sinais aparecem.' : 'Carregando cotações…'}</div>`;
+    } else if (!cards.length) {
+      feed.innerHTML = `<div class="mon-empty"><strong>Nenhum sinal aceso agora.</strong>${closest(snap)}</div>`;
+    } else {
+      feed.innerHTML = cards.map(cardHTML).join('');
+    }
+
+    // Sua carteira dentro da rede
+    const exp = $('mon-exposure');
+    if (exp) {
+      const L = Live.loops();
+      const netNodes = new Set(L.flatMap(x => [x.investor, x.lab]));
+      const ids = prefs.watch.filter(id => NODE_BY_ID[id]);
+      const inNet = ids.filter(id => netNodes.has(id));
+      const risk = ids.filter(id => NODE_BY_ID[id].color === 'coral');
+      const few = ids.filter(id => FEW_BUYERS.includes(id));
+      const names = arr => arr.map(id => NODE_BY_ID[id].label).join(', ');
+      exp.innerHTML = ids.length ? `
+        <span class="mon-k">Sua carteira · ${ids.length} ativo${ids.length > 1 ? 's' : ''}</span>
+        <strong>${inNet.length} de ${ids.length} posições estão na mesma rede de investimento e compra${inNet.length ? ' (' + esc(names(inNet)) + ')' : ''}.</strong>
+        <div class="mon-exp-grid">
+          <div><b>${risk.length}</b> <span>assume${risk.length === 1 ? '' : 'm'} o risco da cadeia${risk.length ? ': ' + esc(names(risk)) : ''}</span></div>
+          <div><b>${few.length}</b> <span>depende${few.length === 1 ? '' : 'm'} de poucos compradores de IA${few.length ? ': ' + esc(names(few)) : ''}</span></div>
+        </div>
+        <span>${inNet.length + few.length > 1 ? 'Se a expectativa sobre a IA for revista, essas posições tendem a se mover juntas: diversificar entre elas protege menos do que parece. Foi o que aconteceu com Samsung e SK Hynix na Coreia em 2026.' : 'Pouca exposição à rede nesta carteira.'}</span>
+        <label class="mon-check mon-lev"><input type="checkbox" data-lev="1"${prefs.lev ? ' checked' : ''}> Tenho ETF alavancado (2× ou 3×) de ações de IA ou de semicondutores</label>
+        ${prefs.lev ? '<span class="mon-lev-warn">Na Coreia, foi a alavancagem que transformou quedas em tombos: esses ETFs rebalanceiam todo dia e ampliam o movimento nos dois sentidos (+2 a 4 pontos em um movimento de 10%, pelo BIS).</span>' : ''}` : `<span class="mon-k">Sua carteira</span><strong>Adicione abaixo as ações que você tem para ver a exposição à rede.</strong>`;
     }
 
     // Minha lista
@@ -228,8 +256,8 @@ const Monitor = (() => {
         </td></tr>`;
     }).join('');
     $('mon-watch').innerHTML = prefs.watch.length ? `<table class="mon-table">
-      <thead><tr><th>Ativo</th><th class="num">Preço</th><th class="num">Dia</th><th class="num">Desde o recorde do KOSPI</th><th>Elo exposto</th><th class="act"><span class="sr-only">Ações</span></th></tr></thead>
-      <tbody>${rows}</tbody></table>` : `<div class="mon-empty">Sua lista está vazia. Adicione um ativo acima.</div>`;
+      <thead><tr><th>Ativo</th><th class="num">Preço</th><th class="num">Dia</th><th class="num">Desde o recorde do KOSPI</th><th>Por que observar</th><th class="act"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>${rows}</tbody></table>` : `<div class="mon-empty">Sua carteira está vazia. Adicione um ativo acima.</div>`;
     const avail = NODES.filter(n => n.ticker && !prefs.watch.includes(n.id));
     $('mon-add-select').innerHTML = avail.map(n => `<option value="${n.id}">${esc(n.label)} (${esc(n.ticker)})</option>`).join('');
     $('mon-add-form').hidden = !avail.length;
@@ -243,7 +271,7 @@ const Monitor = (() => {
       <h2 class="mon-h2">KOSPI</h2>
       <div class="mon-big ${kc == null ? '' : kc < 0 ? 'neg' : 'pos'}">${kc == null ? '—' : pct(kc, 2)} <span>no dia</span></div>
       <div class="mon-meter" role="img" aria-label="Distância até o circuit breaker de −8%"><div style="width:${kc != null && kc < 0 ? Math.min(100, -kc / 8 * 100) : 0}%"></div><span class="mon-meter-mark"></span></div>
-      <div class="mon-note">${kc == null ? 'Sem dado agora.' : kc > -8 ? `Faltam ${nf(8 + Math.min(0, kc), 2)} ponto(s) até o circuit breaker (−8%).` : 'Nível do circuit breaker atingido (−8%).'}</div>
+      <div class="mon-note">${kc == null ? 'Sem dado agora.' : kc >= 0 ? 'Dia de alta: longe do circuit breaker (queda de 8%, que para a bolsa por 20 minutos).' : kc > -8 ? `Faltam ${nf(8 + kc, 2)} ponto(s) até o circuit breaker (−8%).` : 'Nível do circuit breaker atingido (−8%).'}</div>
       ${kLive ? `<div class="mon-note">${nf(k.price)} pts · ${pct(fromRec)} do recorde de ${U().KOSPI_RECORD.date}</div>` : ''}`;
 
     // Minhas regras
@@ -278,6 +306,31 @@ const Monitor = (() => {
     const mine = prefs.vendors.map(id => VENDOR[id]).filter(Boolean);
     const nodes = new Set(mine.map(v => v.node));
     const loops = Live.loops();
+
+    // Resumo para o comitê: quantos fornecedores estão na mesma rede de aporte e compra
+    const inNet = mine.filter(v => loops.some(L => L.investor === v.node || L.lab === v.node));
+    const labs = [...new Set(loops.filter(L => nodes.has(L.investor) || nodes.has(L.lab)).map(L => NODE_BY_ID[L.lab].label))];
+    const out = mine.filter(v => !inNet.includes(v));
+    // Fora da rede não quer dizer sem risco: quem depende de dinheiro novo segundo os balanços na SEC
+    const needy = mine.filter(v => { const m = minskyOf(v.node); return m && (m.posture !== 'hedge' || (m.sobra != null && m.sobra < 0)); });
+    const needyTxt = needy.length ? ` Dependem de dinheiro novo para crescer, pelos balanços na SEC: ${needy.map(v => v.name).join(', ')}${needy.some(v => out.includes(v)) ? ' (estar fora da rede não quer dizer estar sem risco)' : ''}.` : '';
+    $('mon-summary').innerHTML = mine.length ? `<section class="mon-summary">
+      <span class="mon-k">Risco · resumo para o comitê</span>
+      <strong>${inNet.length} de ${mine.length} fornecedor${mine.length > 1 ? 'es' : ''} na mesma rede de investimento e compra${labs.length ? ': ' + (inNet.length === mine.length ? 'todos' : 'eles') + ' se ligam à ' + esc(labs.join(' ou à ')) : ''}.</strong>
+      <span>${inNet.length > 1 ? 'Trocar um pelo outro diversifica menos do que parece: se a receita esperada desses laboratórios cair, o efeito chega a todos ao mesmo tempo.' : 'Pouca ligação entre os seus fornecedores nesta base.'}${out.length ? ' Fora da rede: ' + esc(out.map(v => v.name).join(', ')) + '.' : ''}${esc(needyTxt)}</span>
+      <div class="mon-summary-act"><button type="button" class="mon-btn mon-btn-light" id="mon-copy">Copiar resumo para o comitê</button><span class="mon-note" id="mon-copy-st" aria-live="polite"></span></div>
+    </section>` : '';
+    lastSummary = () => {
+      const lines = [`Fornecedores de IA: ${inNet.length} de ${mine.length} na mesma rede de investimento e compra${labs.length ? ' (ligados a ' + labs.join(' ou ') + ')' : ''}.`];
+      mine.forEach(v => {
+        const m = minskyOf(v.node);
+        const vl = loops.filter(L => L.investor === v.node || L.lab === v.node).map(L => NODE_BY_ID[L.investor === v.node ? L.lab : L.investor].label);
+        lines.push(`- ${v.name}: ${m ? 'postura ' + POSTURE_LABEL[m.posture].toLowerCase() : 'postura não calculada'}; ciclos com ${vl.length ? vl.join(', ') : 'nenhum'}.`);
+      });
+      if (needyTxt) lines.push(needyTxt.trim());
+      lines.push(`Fonte: Financiamento circular na IA (circularfinancetracker.vercel.app), ${new Date().toLocaleDateString('pt-BR')}. Não é recomendação.`);
+      return lines.join('\n');
+    };
 
     // Risco correlacionado: dois fornecedores seus no mesmo ciclo de aporte e compra
     const corr = loops.filter(L => nodes.has(L.investor) && nodes.has(L.lab));
@@ -331,6 +384,7 @@ const Monitor = (() => {
       </article>`;
     }).join('') : `<div class="mon-empty">Adicione os fornecedores que sua empresa usa.</div>`;
 
+    document.querySelectorAll('input[data-check^="jur:"]').forEach(c => { c.checked = !!prefs.checks[c.dataset.check]; });
     const avail = VENDORS.filter(v => !prefs.vendors.includes(v.id));
     $('mon-vendor-select').innerHTML = avail.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
     $('mon-vendor-form').hidden = !avail.length;
@@ -361,7 +415,7 @@ const Monitor = (() => {
     root.querySelectorAll('[role="tab"]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
     root.querySelector('.mon-tabs').addEventListener('keydown', e => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const order = ['carteira', 'fornecedores', 'metodo'];
+      const order = ['fornecedores', 'carteira', 'metodo'];
       const i = order.indexOf(prefs.tab) + (e.key === 'ArrowRight' ? 1 : -1);
       setTab(order[(i + order.length) % order.length]);
       $('tabbtn-' + prefs.tab).focus();
@@ -389,12 +443,31 @@ const Monitor = (() => {
       if (t.dataset.bell) { prefs.bells[t.dataset.bell] = !prefs.bells[t.dataset.bell]; save(); render(); Live.paintAnalysisButton(); return; }
       if (t.dataset.remove) { prefs.watch = prefs.watch.filter(id => id !== t.dataset.remove); save(); render(); Live.paintAnalysisButton(); return; }
       if (t.dataset.rule) { prefs.off[t.dataset.rule] = !prefs.off[t.dataset.rule]; save(); render(); Live.paintAnalysisButton(); return; }
-      if (t.dataset.vremove) { prefs.vendors = prefs.vendors.filter(id => id !== t.dataset.vremove); save(); render(); }
+      if (t.dataset.vremove) { prefs.vendors = prefs.vendors.filter(id => id !== t.dataset.vremove); save(); render(); return; }
+      if (t.id === 'mon-copy') {
+        const st = $('mon-copy-st');
+        const text = lastSummary();
+        const done = ok => { if (st) st.textContent = ok ? 'Resumo copiado.' : 'Não deu para copiar neste navegador.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+        else done(false);
+      }
     });
     root.addEventListener('change', e => {
       const c = e.target.closest('input[data-check]');
       if (c) { prefs.checks[c.dataset.check] = c.checked; save(); }
+      const lv = e.target.closest('input[data-lev]');
+      if (lv) { prefs.lev = lv.checked; save(); render(); }
     });
+  }
+  function todayLine() {
+    const el = $('today-line');
+    if (!el) return;
+    if (!Live.state.quotesOk) { el.textContent = ''; return; }
+    const snap = { quotes: Live.state.quotes, minsky: Live.state.minskyOk ? Live.state.minsky : null };
+    const k = snap.quotes['^KS11'];
+    const fromRec = k && !k.error && k.price != null ? (k.price / U().KOSPI_RECORD.value - 1) * 100 : null;
+    // Linha neutra para os dois públicos: só o fato do caso coreano
+    el.textContent = fromRec != null && fromRec < 0 ? `Hoje: a bolsa da Coreia está ${U().pct(fromRec).replace('−', '')} abaixo do pico de 2026.` : '';
   }
   function setTab(t) {
     prefs.tab = t; save(); render();
@@ -402,5 +475,5 @@ const Monitor = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', bind);
-  return { render, onData, activeCount, setTab };
+  return { render, onData, activeCount, setTab, todayLine };
 })();

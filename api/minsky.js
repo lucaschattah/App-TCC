@@ -10,7 +10,8 @@
 //   Ponzi        : FCO < Juros
 const { cache, send } = require('./_util');
 
-const SEC_UA = 'CircularFinanceTracker/1.0 (TCC Belas Artes; 266166432+lucaschattah@users.noreply.github.com)';
+// A SEC exige "Nome email" no User-Agent. O contato fica na variável SEC_USER_AGENT da Vercel.
+const SEC_UA = process.env.SEC_USER_AGENT || 'CircularFinanceTracker contato-nao-configurado@example.com';
 
 const COMPANIES = {
   microsoft: { name: 'Microsoft', cik: 789019 },
@@ -39,7 +40,7 @@ const near = (a, b, tol = 10) => Math.abs(a - b) <= tol * DAY;
 
 async function concept(cik, tag) {
   const url = `https://data.sec.gov/api/xbrl/companyconcept/CIK${String(cik).padStart(10, '0')}/us-gaap/${tag}.json`;
-  const r = await fetch(url, { headers: { 'User-Agent': SEC_UA, Accept: 'application/json' } });
+  const r = await fetch(url, { headers: { 'User-Agent': SEC_UA, Accept: 'application/json', 'Accept-Encoding': 'gzip, deflate' } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`SEC HTTP ${r.status}`);
   const j = await r.json();
