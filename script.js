@@ -1036,8 +1036,20 @@ function clearGraph() {
   $('center-node').textContent = '';
 }
 
+// Trava contra clique duplo em "voltar": o segundo history.back() sairia do app
+let backing = false;
+function safeBack() {
+  if (backing) return true;
+  if (history.state && history.state.screen) {
+    backing = true;
+    setTimeout(() => { backing = false; }, 800);
+    history.back();
+    return true;
+  }
+  return false;
+}
 function goBack() {
-  if (history.state && history.state.screen) { history.back(); return; }
+  if (safeBack()) return;
   backToPhysics();
 }
 function backToPhysics() {
@@ -1214,7 +1226,7 @@ function openAnalysis(push = true) {
 }
 
 function closeAnalysis() {
-  if (history.state && history.state.screen) { history.back(); return; }
+  if (safeBack()) return;
   showScreen('physics');
 }
 
@@ -1259,7 +1271,7 @@ function routeFromState(state) {
   backToPhysics();
 }
 
-window.addEventListener('popstate', e => routeFromState(e.state));
+window.addEventListener('popstate', e => { backing = false; routeFromState(e.state); });
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -1299,7 +1311,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('drawer-home').addEventListener('click', () => {
     closeDrawer();
     if (currentScreen === 'physics') return;
-    if (history.state && history.state.screen) history.back(); else backToPhysics();
+    if (!safeBack()) backToPhysics();
   });
   $('drawer-analysis').addEventListener('click', () => openAnalysis());
   // Duas portas: empresa (fornecedores) e investidor (sinais de hoje)
