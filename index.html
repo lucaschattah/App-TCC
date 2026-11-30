@@ -25,8 +25,8 @@
       <p>Quem financia quem na cadeia da IA · conexões revisadas em 23/11/2026</p>
       <p class="today-line" id="today-line" aria-live="polite"></p>
       <div class="doors">
-        <button type="button" class="door door-emp" id="door-empresas"><span class="door-k">Para empresas</span> meus fornecedores de IA →</button>
-        <button type="button" class="door door-inv" id="door-investidores"><span class="door-k">Para investidores</span> sinais de hoje →</button>
+        <button type="button" class="door door-emp" id="door-empresas"><span class="door-k">Para empresas</span><span class="door-rest"> meus fornecedores de IA</span> →</button>
+        <button type="button" class="door door-inv" id="door-investidores"><span class="door-k">Para investidores</span><span class="door-rest"> sinais de hoje</span> →</button>
       </div>
       <div class="live-strip" id="live-strip" aria-live="off"></div>
       <ul class="ph-legend" aria-label="Legenda de cores">
@@ -253,10 +253,11 @@
 
   <!-- Legenda fixa (visível nas duas telas) -->
   <div id="legend-footer">
-    As conexões mostradas representam interdependência financeira e comercial documentada.
+    <span class="lf-long">As conexões mostradas representam interdependência financeira e comercial documentada.
     Isso não constitui prova de fraude, manipulação de receitas ou risco sistêmico já materializado —
     apenas evidencia estruturas de financiamento circular com potencial de amplificar concentração de risco
-    (fonte: BIS Working Paper No. 1367).
+    (fonte: BIS Working Paper No. 1367).</span>
+    <span class="lf-short">Ligações documentadas entre empresas: não são prova de fraude nem de risco sistêmico (BIS Working Paper No. 1367).</span>
   </div>
 
   <script src="vendor/matter.min.js"></script>

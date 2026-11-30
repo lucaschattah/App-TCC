@@ -1079,3 +1079,24 @@ body[data-screen="analysis"] #legend-footer { background: rgba(14,17,22,0.96); c
 .news-box > summary { cursor: pointer; list-style: revert; min-height: 32px; }
 
 .how-steps { margin: 6px 0 10px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; color: #2E2E2E; }
+
+/* Celular: cabeçalho compacto para o mapa ter espaço */
+@media (max-width: 719px) {
+  .ph-head > p:not(.today-line):not(.hint) { display: none; }
+  .ph-head h1 { font-size: 21px; }
+  .today-line { margin-top: 4px; font-size: 13px; line-height: 1.35; min-height: 2.7em; }
+  .doors { flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
+  .door { width: auto; max-width: none; flex: 1 1 0; min-height: 42px; padding: 0 10px; font-size: 14px; }
+  .door-rest { display: none; }
+  .live-strip { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; }
+  .live-strip::-webkit-scrollbar { display: none; }
+  .ph-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 8px; font-size: 11px; text-align: left; }
+  .ph-legend .lg-size { display: none; }
+  .hint { margin-top: 6px; font-size: 12px; }
+}
+.lf-short { display: none; }
+.live-pill, .live-when { flex: none; white-space: nowrap; }
+@media (max-width: 719px) {
+  .lf-long { display: none; }
+  .lf-short { display: inline; }
+}
