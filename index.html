@@ -23,13 +23,18 @@
     <header class="ph-head">
       <h1>Financiamento circular na IA</h1>
       <p>Quem financia quem na cadeia da IA · conexões revisadas em 23/11/2026</p>
+      <p class="today-line" id="today-line" aria-live="polite"></p>
+      <div class="doors">
+        <button type="button" class="door door-emp" id="door-empresas"><span class="door-k">Para empresas</span> meus fornecedores de IA →</button>
+        <button type="button" class="door door-inv" id="door-investidores"><span class="door-k">Para investidores</span> sinais de hoje →</button>
+      </div>
       <div class="live-strip" id="live-strip" aria-live="off"></div>
       <ul class="ph-legend" aria-label="Legenda de cores">
-        <li><span class="lg-dot color-blue"></span>Hyperscalers: nuvem e contratos</li>
-        <li><span class="lg-dot color-amber"></span>Chips e memória: gargalos</li>
-        <li><span class="lg-dot color-coral"></span>Laboratórios e neoclouds: absorvem o risco</li>
-        <li><span class="lg-dot lg-diamond color-violet"></span>SPV: dívida fora do balanço</li>
-        <li class="lg-size">tamanho = nº de conexões</li>
+        <li><span class="lg-dot color-blue"></span>Vendem nuvem e fecham os contratos</li>
+        <li><span class="lg-dot color-amber"></span>Fazem chips e memória: poucos e essenciais</li>
+        <li><span class="lg-dot color-coral"></span>Criam modelos ou alugam GPUs: assumem o risco</li>
+        <li><span class="lg-dot lg-diamond color-violet"></span>Empresa criada só para pegar dívida (SPV)</li>
+        <li class="lg-size">tamanho = nº de ligações</li>
       </ul>
       <p class="hint" id="hint" aria-live="polite"></p>
     </header>
@@ -45,13 +50,13 @@
           <button class="mon-back" id="analysis-back-btn" aria-label="Voltar para o mapa (Esc)">← mapa</button>
           <h1 id="analysis-title" tabindex="-1">Monitor de fragilidades</h1>
           <div class="mon-tabs" role="tablist" aria-label="Visão">
-            <button type="button" role="tab" id="tabbtn-carteira" aria-controls="tab-carteira" data-tab="carteira">Carteira</button>
-            <button type="button" role="tab" id="tabbtn-fornecedores" aria-controls="tab-fornecedores" data-tab="fornecedores">Fornecedores</button>
-            <button type="button" role="tab" id="tabbtn-metodo" aria-controls="tab-metodo" data-tab="metodo">Método</button>
+            <button type="button" role="tab" id="tabbtn-fornecedores" aria-controls="tab-fornecedores" data-tab="fornecedores">Para empresas</button>
+            <button type="button" role="tab" id="tabbtn-carteira" aria-controls="tab-carteira" data-tab="carteira">Para investidores</button>
+            <button type="button" role="tab" id="tabbtn-metodo" aria-controls="tab-metodo" data-tab="metodo">Como funciona</button>
           </div>
         </div>
         <div class="mon-head-right">
-          <button type="button" class="mon-btn" id="mon-sim" aria-pressed="false">Simular 02/07/2026</button>
+          <button type="button" class="mon-btn" id="mon-sim" aria-pressed="false">Ver um caso real: 02/07/2026</button>
           <span class="mon-status" id="mon-status" aria-live="polite"></span>
           <button type="button" class="mon-btn" id="mon-notify"></button>
         </div>
@@ -61,8 +66,11 @@
       <section id="tab-carteira" role="tabpanel" aria-labelledby="tabbtn-carteira" class="mon-panel">
         <div class="mon-grid">
           <div class="mon-main">
-            <h2 class="mon-h2">O que mudou</h2>
+            <h2 class="mon-h2">Sinais acesos agora</h2>
+            <p class="mon-note">Sete sinais que apareceram antes ou durante a queda da bolsa coreana em 2026. Nenhum prevê crise sozinho: mostram onde o mercado está sensível.</p>
             <div id="mon-feed" class="mon-feed"></div>
+            <h2 class="mon-h2 mon-h2-gap">Movimentos da sua lista</h2>
+            <div id="mon-moves" class="mon-feed"></div>
             <section class="mon-card">
               <div class="mon-card-head">
                 <h2 class="mon-h2">Minha lista</h2>
@@ -73,13 +81,13 @@
                 </form>
               </div>
               <div id="mon-watch" class="mon-table-wrap"></div>
-              <p class="mon-note">O sino avisa quando o ativo varia 5% ou mais no dia. A lista fica salva neste navegador.</p>
+              <p class="mon-note">O sino avisa quando o ativo varia 5% ou mais no dia, para cima ou para baixo. A lista fica salva neste navegador.</p>
             </section>
           </div>
           <aside class="mon-side">
             <section class="mon-card" id="mon-kospi"></section>
             <section class="mon-card">
-              <div class="mon-card-head"><h2 class="mon-h2">Minhas regras</h2><span class="mon-note" id="mon-rules-count"></span></div>
+              <div class="mon-card-head"><h2 class="mon-h2">Os 7 sinais</h2><span class="mon-note" id="mon-rules-count"></span></div>
               <div id="mon-rules"></div>
             </section>
           </aside>
@@ -89,8 +97,8 @@
       <section id="tab-fornecedores" role="tabpanel" aria-labelledby="tabbtn-fornecedores" class="mon-panel" hidden>
         <div class="mon-card-head mon-vendor-head">
           <div>
-            <h2 class="mon-h1">Fornecedores de nuvem e IA da sua empresa</h2>
-            <p class="mon-lead">O app acompanha se cada fornecedor paga as próprias dívidas com o caixa da operação e se ele está preso a outro fornecedor seu por um ciclo de aporte e compra (seção 3.2.2 do artigo).</p>
+            <h2 class="mon-h1">Seus fornecedores de IA estão na mesma rede?</h2>
+            <p class="mon-lead">Para Risco, TI, Jurídico e Compras. Adicione quem sua empresa contrata: o app mostra se eles estão ligados entre si por investimentos e contratos de compra e quem depende de dinheiro novo para crescer.</p>
           </div>
           <form class="mon-add" id="mon-vendor-form">
             <label class="sr-only" for="mon-vendor-select">Fornecedor para adicionar</label>
@@ -98,14 +106,48 @@
             <button type="submit" class="mon-btn">+ adicionar</button>
           </form>
         </div>
+        <div id="mon-summary"></div>
         <div id="mon-corr"></div>
         <div id="mon-vendors" class="mon-vendors"></div>
+        <section class="mon-card mon-area" aria-labelledby="jur-h">
+          <span class="mon-k">Jurídico</span>
+          <h3 class="mon-h3" id="jur-h">O contrato protege a empresa se a capacidade não vier?</h3>
+          <blockquote class="mon-quote">“contracted capacity may be delayed, repriced, reduced, or not delivered”<span>Anthropic, prospecto de abertura de capital, nov. 2026</span></blockquote>
+          <div class="mon-checks-grid">
+            <label class="mon-check"><input type="checkbox" data-check="jur:0"> Capacidade garantida e multa por não entrega</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:1"> Limite e aviso prévio para reajuste de preço</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:2"> Saída sem multa se o serviço for reduzido</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:3"> Exportação de dados e configurações na saída</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:4"> Mudança de controle do fornecedor</label>
+            <label class="mon-check"><input type="checkbox" data-check="jur:5"> Uso de capacidade de terceiros (subcontratação)</label>
+          </div>
+          <p class="mon-note">Lista de revisão, não é aconselhamento jurídico. As marcações ficam salvas neste navegador.</p>
+        </section>
+        <section class="mon-card mon-area" aria-labelledby="cmp-h">
+          <span class="mon-k">Compras</span>
+          <h3 class="mon-h3" id="cmp-h">Três perguntas para a próxima renovação</h3>
+          <ol class="mon-qs">
+            <li>Quanto da sua capacidade foi construída para contratos com laboratórios de IA?</li>
+            <li>O que acontece com o nosso contrato se um desses clientes reduzir o compromisso?</li>
+            <li>A expansão que nos atende depende de nova dívida ou de empresas criadas fora do balanço?</li>
+          </ol>
+        </section>
+        <p class="mon-note">Próxima versão: ligar os sistemas da empresa a cada fornecedor (TI) e importar o inventário de aplicações.</p>
       </section>
 
       <section id="tab-metodo" role="tabpanel" aria-labelledby="tabbtn-metodo" class="mon-panel" hidden>
         <div class="metodo-sheet">
+          <section class="an-section how">
+            <div class="an-section-title">Como o app funciona</div>
+            <ol class="how-steps">
+              <li><b>Fontes.</b> Cotações do Yahoo Finance (a cada minuto), balanços na SEC (caixa, juros, dívida e investimento) e uma base de ligações entre empresas, cada uma com documento e data.</li>
+              <li><b>Regras.</b> Sete sinais tirados da queda da bolsa coreana em 2026 e a postura financeira de cada empresa: paga as contas com o próprio caixa, paga só os juros ou depende de dinheiro novo.</li>
+              <li><b>O que você vê.</b> O mapa de quem financia quem, a página de cada empresa, os sinais de hoje e a leitura dos seus fornecedores.</li>
+            </ol>
+            <p class="an-method"><b>O que o app não faz:</b> não prevê crise, não prova fraude nem risco sistêmico (as ligações são interdependência documentada), não testa contágio e não dá nota única de risco, porque a pesquisa não estima o peso de cada fator. <b>Limites:</b> três ligações vêm de imprensa (OpenAI → Amazon, Meta → Google, Oracle → Nvidia) e a carta Nvidia–SK Group não é vinculante.</p>
+          </section>
           <header class="an-header">
-            <h2 class="an-h">De onde vêm as regras</h2>
+            <h2 class="an-h">A pesquisa por trás das regras</h2>
             <p>As regras e o método vêm do artigo: as fragilidades que contribuíram para a queda do KOSPI em 2026 estão presentes no mercado de IA dos EUA? Dados do artigo até 03/11/2026; mercado e balanços ao vivo. Não é previsão de crise.</p>
           </header>
           <section class="an-section">

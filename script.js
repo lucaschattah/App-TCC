@@ -479,6 +479,17 @@ function initPhysics() {
 
   const s = ballScale(W, H);
   NODES.forEach((node, i) => { radii[i] = nodeRadius(node, s); });
+  // As bolas precisam caber entre o cabeçalho e o rodapé: se a área somada passa
+  // de ~40% do espaço livre, todas encolhem na mesma proporção (nada fica cortado
+  // nem cobre o título). A física não muda.
+  const head = document.querySelector('.ph-head');
+  const headBottom = head ? head.getBoundingClientRect().bottom + 12 : 0;
+  const freeArea = W * Math.max(120, floorY - headBottom);
+  const ballArea = radii.reduce((t, r) => t + Math.PI * r * r, 0);
+  if (ballArea > 0.4 * freeArea) {
+    const f = Math.sqrt((0.4 * freeArea) / ballArea);
+    radii.forEach((r, i) => { radii[i] = Math.max(18, r * f); });
+  }
 
   Events.on(engine, 'afterUpdate', onAfterUpdate);
   Events.on(engine, 'collisionStart', onCollision);
@@ -762,8 +773,8 @@ function resumePhysics() {
 function showHint() {
   const h = $('hint');
   h.textContent = FINE_POINTER
-    ? 'clique em uma empresa · arraste as bolas · clique no vazio'
-    : 'toque em uma empresa · arraste as bolas';
+    ? 'passe o mouse para ver as ligações · clique para abrir a empresa · arraste as bolas'
+    : 'toque em uma empresa para ver as ligações · arraste as bolas';
   if (!interacted) h.classList.add('show');
 }
 function noteInteraction() {
@@ -1289,6 +1300,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (history.state && history.state.screen) history.back(); else backToPhysics();
   });
   $('drawer-analysis').addEventListener('click', () => openAnalysis());
+  // Duas portas: empresa (fornecedores) e investidor (sinais de hoje)
+  $('door-empresas').addEventListener('click', () => { Monitor.setTab('fornecedores'); openAnalysis(); });
+  $('door-investidores').addEventListener('click', () => { Monitor.setTab('carteira'); openAnalysis(); });
 
   // Links diretos: #analysis, #menu, #company=<id>
   const h = location.hash;

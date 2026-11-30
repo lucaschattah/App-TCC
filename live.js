@@ -219,7 +219,7 @@ const Live = (() => {
   async function paintNews(node) {
     const box = $('info-news');
     if (!box) return;
-    const head = `<div class="info-sub-label">Notícias recentes <span class="live-dot on" aria-hidden="true"></span></div>`;
+    const head = '';
     const cached = state.news[node.id];
     if (cached && Date.now() - cached.at < 10 * 60 * 1000) { box.innerHTML = head + newsList(cached.items); return; }
     box.innerHTML = head + `<div class="live-note">Buscando manchetes…</div>`;
@@ -232,13 +232,16 @@ const Live = (() => {
     }
   }
 
+  // Só manchetes sobre dinheiro: investimento, dívida, captação e contratos de computação
+  const NEWS_RE = /capex|spend|invest|debt|bond|loan|credit|financ|fund|raise|valuation|IPO|shares|stock|compute|data ?cent|capacity|contract|deal|chip|GPU|HBM|memory|cloud|earnings|revenue|guidance/i;
   function newsList(items) {
-    if (!items.length) return `<div class="live-note">Nenhuma manchete nos últimos 14 dias.</div>`;
-    return `<ul class="news-list">${items.slice(0, 5).map(n => {
+    const rel = items.filter(n => NEWS_RE.test(n.title)).slice(0, 5);
+    const body = rel.length ? `<ul class="news-list">${rel.map(n => {
       const t = Date.parse(n.date);
       return `<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
         <span class="news-meta">${esc(n.source)}${isNaN(t) ? '' : ' · ' + ago(t)}</span></li>`;
-    }).join('')}</ul><div class="live-src">Google Notícias · últimos 14 dias · manchetes em inglês, sem curadoria</div>`;
+    }).join('')}</ul>` : `<div class="live-note">Nenhuma manchete sobre investimento, dívida ou contratos nos últimos 14 dias.</div>`;
+    return `<details class="news-box"><summary class="info-sub-label">Notícias sobre financiamento (${rel.length}) <span class="live-dot on" aria-hidden="true"></span></summary>${body}<div class="live-src">Google Notícias · últimos 14 dias · em inglês · filtradas por investimento, dívida e contratos</div></details>`;
   }
 
   // ═══ CADEIA DE PROMESSAS (seção 3.2.2) ═══
@@ -369,31 +372,31 @@ const Live = (() => {
     const k = quotes['^KS11'];
     const kChg = hasChg(k), kPx = kChg && k.price != null;
     const R = [];
-    R.push({ id: 'kospi-cb', text: 'KOSPI cai mais de 8% no dia', short: 'circuit breaker · seção 3.3.2', src: 'seção 3.3.2',
+    R.push({ id: 'kospi-cb', text: 'KOSPI cai mais de 8% no dia', short: 'a bolsa para por 20 minutos (circuit breaker)', src: 'seção 3.3.2',
       on: kChg && k.changePct <= -8, val: kChg ? `KOSPI ${pct(k.changePct)}` : null, hits: kChg && k.changePct <= -8 ? [{ id: 'kospi', label: 'KOSPI', chg: k.changePct }] : [] });
-    R.push({ id: 'kospi-5', text: 'KOSPI cai 5% ou mais no dia', short: 'magnitude dos dias do Quadro 1', src: 'Quadro 1',
+    R.push({ id: 'kospi-5', text: 'KOSPI cai 5% ou mais no dia', short: 'o tamanho dos dias que marcaram a queda de 2026', src: 'Quadro 1',
       on: kChg && k.changePct <= -5, val: kChg ? `KOSPI ${pct(k.changePct)}` : null, hits: kChg && k.changePct <= -5 ? [{ id: 'kospi', label: 'KOSPI', chg: k.changePct }] : [] });
     const fromRec = kPx ? (k.price / KOSPI_RECORD.value - 1) * 100 : null;
-    R.push({ id: 'kospi-bear', text: 'KOSPI 20% ou mais abaixo do recorde', short: `mercado de baixa · recorde de ${KOSPI_RECORD.date}`, src: 'seção 3.3.2',
+    R.push({ id: 'kospi-bear', text: 'KOSPI 20% ou mais abaixo do pico', short: `mercado de baixa · pico de ${KOSPI_RECORD.date}`, src: 'seção 3.3.2',
       on: kPx && fromRec <= -20, val: kPx ? `${pct(fromRec)} do recorde (${nf(k.price)} pts)` : null, fromRec, hits: [] });
     const mem = MEMORY.map(id => [id, qOf(id)]).filter(([, q]) => hasChg(q));
     const memHit = mem.filter(([, q]) => q.changePct <= -10);
-    R.push({ id: 'mem-10', text: 'SK Hynix ou Samsung cai 10% ou mais no dia', short: 'fator "e" · seção 3.3.3', src: 'seção 3.3.3',
+    R.push({ id: 'mem-10', text: 'SK Hynix ou Samsung cai 10% ou mais no dia', short: 'vendem memória a poucos compradores de IA (e)', src: 'seção 3.3.3',
       on: memHit.length > 0, val: mem.length ? mem.map(([id, q]) => `${NODE_BY_ID[id].label} ${pct(q.changePct)}`).join(' · ') : null,
       hits: memHit.map(([id, q]) => ({ id, label: NODE_BY_ID[id].label, chg: q.changePct })) });
     const us = US_AI.map(id => [id, qOf(id)]).filter(([, q]) => hasChg(q));
     const usHit = us.filter(([, q]) => q.changePct <= -10);
     const worst = us.slice().sort((a, b) => a[1].changePct - b[1].changePct)[0];
-    R.push({ id: 'us-10', text: 'Ação ligada à IA nos EUA cai 10% ou mais no dia', short: 'fator "c" · seção 3.3.1', src: 'seção 3.3.1',
+    R.push({ id: 'us-10', text: 'Ação ligada à IA nos EUA cai 10% ou mais no dia', short: 'um concorrente barato pode mudar o preço da IA (c)', src: 'seção 3.3.1',
       on: usHit.length > 0, val: worst ? `pior: ${NODE_BY_ID[worst[0]].label} ${pct(worst[1].changePct)}` : null,
       hits: usHit.map(([id, q]) => ({ id, label: NODE_BY_ID[id].label, chg: q.changePct })) });
     const ms = minsky ? Object.values(minsky).filter(c => !c.error) : [];
     const fragile = ms.filter(c => c.posture !== 'hedge');
     const needs = ms.filter(c => c.sobra != null && c.sobra < 0);
-    R.push({ id: 'minsky', text: 'Empresa listada sai da postura hedge', short: 'balanço na SEC · Minsky', src: 'MINSKY, 2008, p. 230',
+    R.push({ id: 'minsky', text: 'Empresa deixa de pagar as contas com o próprio caixa', short: 'balanços na SEC · postura de Minsky', src: 'MINSKY, 2008, p. 230',
       on: fragile.length > 0, val: ms.length ? (fragile.length ? fragile.map(c => `${c.name}: ${POSTURE_LABEL[c.posture]}`).join(' · ') : `todas hedge (${ms.length})`) : null,
       hits: fragile.map(c => ({ id: c.id, label: c.name, posture: POSTURE_LABEL[c.posture], cobertura: c.cobertura })) });
-    R.push({ id: 'sobra', text: 'Empresa investe mais do que o caixa paga após os juros', short: 'expansão depende de captação · seção 3.2.2', src: 'seção 3.2.2',
+    R.push({ id: 'sobra', text: 'Empresa investe mais do que o caixa paga após os juros', short: 'a expansão depende de dinheiro novo', src: 'seção 3.2.2',
       on: needs.length > 0, val: ms.length ? (needs.length ? needs.map(c => c.name).join(' · ') : 'nenhuma') : null,
       hits: needs.map(c => ({ id: c.id, label: c.name, sobra: c.sobra })) });
     return R;
@@ -480,7 +483,8 @@ const Live = (() => {
     const n = typeof Monitor !== 'undefined' ? Monitor.activeCount() : rules().filter(r => r.on).length;
     btn.classList.toggle('alerting', n > 0);
     const c = btn.querySelector('.analysis-count');
-    if (c) c.textContent = n > 0 ? `· ${n} alerta${n > 1 ? 's' : ''}` : '';
+    if (c) c.textContent = n > 0 ? `· ${n} sina${n > 1 ? 'is' : 'l'} aceso${n > 1 ? 's' : ''}` : '';
+    if (typeof Monitor !== 'undefined' && Monitor.todayLine) Monitor.todayLine();
   }
 
   // ═══ CICLO DE VIDA ═══
