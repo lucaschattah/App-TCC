@@ -312,12 +312,17 @@ const Monitor = (() => {
     const labs = [...new Set(loops.filter(L => nodes.has(L.investor) || nodes.has(L.lab)).map(L => NODE_BY_ID[L.lab].label))];
     const out = mine.filter(v => !inNet.includes(v));
     // Fora da rede não quer dizer sem risco: quem depende de dinheiro novo segundo os balanços na SEC
-    const needy = mine.filter(v => { const m = minskyOf(v.node); return m && (m.posture !== 'hedge' || (m.sobra != null && m.sobra < 0)); });
-    const needyTxt = needy.length ? ` Dependem de dinheiro novo para crescer, pelos balanços na SEC: ${needy.map(v => v.name).join(', ')}${needy.some(v => out.includes(v)) ? ' (estar fora da rede não quer dizer estar sem risco)' : ''}.` : '';
+    // Quem depende de dinheiro novo: balanço na SEC (postura e sobra) ou, nos laboratórios sem balanço lido, os compromissos do artigo
+    const needy = mine.filter(v => { const m = minskyOf(v.node); return m ? (m.posture !== 'hedge' || (m.sobra != null && m.sobra < 0)) : (v.node === 'openai' || v.node === 'anthropic'); });
+    const needyTxt = needy.length ? ` Dependem de dinheiro novo para crescer: ${needy.map(v => v.name).join(', ')}.` : '';
+    // Fora dos ciclos de aporte não quer dizer fora da rede: quem vende capacidade para os mesmos laboratórios
+    const LABS = ['openai', 'anthropic'];
+    const buyersOf = v => [...new Set(EDGES.filter(e => e.to === v.node && LABS.includes(e.from) && /compra/.test(e.label)).map(e => NODE_BY_ID[e.from].label))];
+    const outTxt = out.length ? ' ' + out.map(v => { const b = buyersOf(v); return b.length ? `${v.name} não tem ciclo de aporte, mas vende capacidade para ${b.join(' e ')}.` : `${v.name}: sem ligação direta com os laboratórios.`; }).join(' ') : '';
     $('mon-summary').innerHTML = mine.length ? `<section class="mon-summary">
       <span class="mon-k">Risco · resumo para o comitê</span>
       <strong>${inNet.length} de ${mine.length} fornecedor${mine.length > 1 ? 'es' : ''} na mesma rede de investimento e compra${labs.length ? ': ' + (inNet.length === mine.length ? 'todos' : 'eles') + ' se ligam à ' + esc(labs.join(' ou à ')) : ''}.</strong>
-      <span>${inNet.length > 1 ? 'Trocar um pelo outro diversifica menos do que parece: se a receita esperada desses laboratórios cair, o efeito chega a todos ao mesmo tempo.' : 'Pouca ligação entre os seus fornecedores nesta base.'}${out.length ? ' Fora da rede: ' + esc(out.map(v => v.name).join(', ')) + '.' : ''}${esc(needyTxt)}</span>
+      <span>${inNet.length > 1 ? 'Trocar um pelo outro diversifica menos do que parece: se a receita esperada desses laboratórios cair, o efeito chega a todos ao mesmo tempo.' : 'Pouca ligação entre os seus fornecedores nesta base.'}${esc(outTxt)}${esc(needyTxt)}</span>
       <div class="mon-summary-act"><button type="button" class="mon-btn mon-btn-light" id="mon-copy">Copiar resumo para o comitê</button><span class="mon-note" id="mon-copy-st" aria-live="polite"></span></div>
     </section>` : '';
     lastSummary = () => {
@@ -327,6 +332,7 @@ const Monitor = (() => {
         const vl = loops.filter(L => L.investor === v.node || L.lab === v.node).map(L => NODE_BY_ID[L.investor === v.node ? L.lab : L.investor].label);
         lines.push(`- ${v.name}: ${m ? 'postura ' + POSTURE_LABEL[m.posture].toLowerCase() : 'postura não calculada'}; ciclos com ${vl.length ? vl.join(', ') : 'nenhum'}.`);
       });
+      if (outTxt) lines.push(outTxt.trim());
       if (needyTxt) lines.push(needyTxt.trim());
       lines.push(`Fonte: Financiamento circular na IA (circularfinancetracker.vercel.app), ${new Date().toLocaleDateString('pt-BR')}. Não é recomendação.`);
       return lines.join('\n');
