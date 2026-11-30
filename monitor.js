@@ -311,10 +311,13 @@ const Monitor = (() => {
     const inNet = mine.filter(v => loops.some(L => L.investor === v.node || L.lab === v.node));
     const labs = [...new Set(loops.filter(L => nodes.has(L.investor) || nodes.has(L.lab)).map(L => NODE_BY_ID[L.lab].label))];
     const out = mine.filter(v => !inNet.includes(v));
+    // Fora da rede não quer dizer sem risco: quem depende de dinheiro novo segundo os balanços na SEC
+    const needy = mine.filter(v => { const m = minskyOf(v.node); return m && (m.posture !== 'hedge' || (m.sobra != null && m.sobra < 0)); });
+    const needyTxt = needy.length ? ` Dependem de dinheiro novo para crescer, pelos balanços na SEC: ${needy.map(v => v.name).join(', ')}${needy.some(v => out.includes(v)) ? ' (estar fora da rede não quer dizer estar sem risco)' : ''}.` : '';
     $('mon-summary').innerHTML = mine.length ? `<section class="mon-summary">
       <span class="mon-k">Risco · resumo para o comitê</span>
       <strong>${inNet.length} de ${mine.length} fornecedor${mine.length > 1 ? 'es' : ''} na mesma rede de investimento e compra${labs.length ? ': ' + (inNet.length === mine.length ? 'todos' : 'eles') + ' se ligam à ' + esc(labs.join(' ou à ')) : ''}.</strong>
-      <span>${inNet.length > 1 ? 'Trocar um pelo outro diversifica menos do que parece: se a receita esperada desses laboratórios cair, o efeito chega a todos ao mesmo tempo.' : 'Pouca ligação entre os seus fornecedores nesta base.'}${out.length ? ' Fora da rede: ' + esc(out.map(v => v.name).join(', ')) + '.' : ''}</span>
+      <span>${inNet.length > 1 ? 'Trocar um pelo outro diversifica menos do que parece: se a receita esperada desses laboratórios cair, o efeito chega a todos ao mesmo tempo.' : 'Pouca ligação entre os seus fornecedores nesta base.'}${out.length ? ' Fora da rede: ' + esc(out.map(v => v.name).join(', ')) + '.' : ''}${esc(needyTxt)}</span>
       <div class="mon-summary-act"><button type="button" class="mon-btn mon-btn-light" id="mon-copy">Copiar resumo para o comitê</button><span class="mon-note" id="mon-copy-st" aria-live="polite"></span></div>
     </section>` : '';
     lastSummary = () => {
@@ -324,6 +327,7 @@ const Monitor = (() => {
         const vl = loops.filter(L => L.investor === v.node || L.lab === v.node).map(L => NODE_BY_ID[L.investor === v.node ? L.lab : L.investor].label);
         lines.push(`- ${v.name}: ${m ? 'postura ' + POSTURE_LABEL[m.posture].toLowerCase() : 'postura não calculada'}; ciclos com ${vl.length ? vl.join(', ') : 'nenhum'}.`);
       });
+      if (needyTxt) lines.push(needyTxt.trim());
       lines.push(`Fonte: Financiamento circular na IA (circularfinancetracker.vercel.app), ${new Date().toLocaleDateString('pt-BR')}. Não é recomendação.`);
       return lines.join('\n');
     };
@@ -460,13 +464,10 @@ const Monitor = (() => {
     if (!el) return;
     if (!Live.state.quotesOk) { el.textContent = ''; return; }
     const snap = { quotes: Live.state.quotes, minsky: Live.state.minskyOk ? Live.state.minsky : null };
-    const a = alerts(snap);
     const k = snap.quotes['^KS11'];
     const fromRec = k && !k.error && k.price != null ? (k.price / U().KOSPI_RECORD.value - 1) * 100 : null;
-    const n = a.on.length;
-    let txt = n ? `Hoje: ${n} de ${a.R.length} sinais de fragilidade acesos` : 'Hoje: nenhum sinal de fragilidade aceso';
-    if (fromRec != null && fromRec <= -20) txt += ` · a bolsa da Coreia está ${U().pct(fromRec).replace('−', '')} abaixo do pico`;
-    el.textContent = txt + '.';
+    // Linha neutra para os dois públicos: só o fato do caso coreano
+    el.textContent = fromRec != null && fromRec < 0 ? `Hoje: a bolsa da Coreia está ${U().pct(fromRec).replace('−', '')} abaixo do pico de 2026.` : '';
   }
   function setTab(t) {
     prefs.tab = t; save(); render();

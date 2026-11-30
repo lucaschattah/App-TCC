@@ -481,9 +481,12 @@ const Live = (() => {
     const btn = $('analysis-btn');
     if (!btn) return;
     const n = typeof Monitor !== 'undefined' ? Monitor.activeCount() : rules().filter(r => r.on).length;
-    btn.classList.toggle('alerting', n > 0);
+    btn.classList.remove('alerting');
     const c = btn.querySelector('.analysis-count');
-    if (c) c.textContent = n > 0 ? `· ${n} sina${n > 1 ? 'is' : 'l'} aceso${n > 1 ? 's' : ''}` : '';
+    // A contagem dos 7 sinais é leitura de mercado: fica só na porta de investidores
+    if (c) c.textContent = '';
+    const inv = document.querySelector('#door-investidores .door-rest');
+    if (inv) inv.textContent = state.quotesOk ? ` ${n} de ${rules().length} sinais acesos` : ' sinais de hoje';
     if (typeof Monitor !== 'undefined' && Monitor.todayLine) Monitor.todayLine();
   }
 
