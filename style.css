@@ -178,7 +178,7 @@ button { font-family: inherit; }
   opacity: 0; transform: translateY(6px);
   transition: opacity 0.5s ease, transform 0.5s var(--ease-out);
 }
-.hint.show { opacity: 1; transform: none; animation: hint-bob 2.8s ease-in-out 0.6s infinite; }
+.hint.show { opacity: 1; transform: none; }
 @keyframes hint-bob {
   0%, 100% { translate: 0 0; }
   50%      { translate: 0 3px; }
@@ -452,7 +452,7 @@ button { font-family: inherit; }
   width: 8px; height: 8px; border-radius: 50%;
   background: #EF4444;
   box-shadow: 0 0 0 0 rgba(239,68,68,0.5);
-  animation: pulse-dot 1.8s infinite;
+  animation: pulse-dot 1.8s 3;
 }
 @keyframes pulse-dot {
   0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
@@ -839,7 +839,7 @@ button { font-family: inherit; }
 .live-when { font-weight: 700; color: var(--muted); }
 .live-off { color: var(--soft); }
 .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #B8B8B8; vertical-align: middle; flex-shrink: 0; }
-.live-dot.on { background: #16A34A; box-shadow: 0 0 0 0 rgba(22,163,74,0.5); animation: live-pulse 2s ease-out infinite; }
+.live-dot.on { background: #16A34A; box-shadow: 0 0 0 0 rgba(22,163,74,0.5); animation: live-pulse 2s ease-out 3; }
 .live-dot.off { background: #B8B8B8; }
 @keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,0.5); } 100% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } }
 .chg { font-weight: 800; white-space: nowrap; }

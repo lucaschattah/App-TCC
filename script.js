@@ -424,6 +424,7 @@ let idleTimer = null;
 let canvasCtx = null, dpr = 1;
 let running = false;
 let webStart = Infinity;
+let threadFrame = 0;
 
 // Escala das bolas: cresce com a tela (projetor) sem sumir no celular
 function ballScale(W, H) {
@@ -454,7 +455,7 @@ function teardownPhysics() {
 
 function sizeCanvas() {
   const c = $('physics-canvas');
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   c.width = innerWidth * dpr;
   c.height = innerHeight * dpr;
   canvasCtx = c.getContext('2d');
@@ -598,7 +599,8 @@ function onAfterUpdate() {
     }
   }
   syncLabels();
-  drawThreads();
+  threadFrame = (threadFrame + 1) % 2;
+  if (threadFrame === 0 || hoverId || drag) drawThreads();
 }
 
 // "Squash" quando a bola bate forte no chão ou em outra bola
