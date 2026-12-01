@@ -80,12 +80,13 @@ function latestInstant(facts) {
   return inst[0] ? { val: inst[0].val, end: inst[0].end, filed: inst[0].filed, form: inst[0].form } : null;
 }
 
-async function first(cik, tags, pick) {
+// minEnd: descarta valores antigos (ex.: empresa que trocou de conceito contábil e deixou o antigo parado em 2017)
+async function first(cik, tags, pick, minEnd) {
   for (const tag of tags) {
     const c = await concept(cik, tag);
     if (!c) continue;
     const v = pick(c.facts);
-    if (v) return { ...v, tag };
+    if (v && (!minEnd || t(v.end) >= minEnd)) return { ...v, tag };
   }
   return null;
 }
@@ -93,11 +94,12 @@ async function first(cik, tags, pick) {
 async function company(id) {
   const { name, cik } = COMPANIES[id];
   const fco = await first(cik, CONCEPTS.fco, ttm);
-  let juros = await first(cik, CONCEPTS.juros, ttm);
+  const minEnd = fco ? t(fco.end) - 400 * DAY : null;
+  let juros = await first(cik, CONCEPTS.juros, ttm, minEnd);
   let jurosAprox = false;
-  if (!juros) { juros = await first(cik, CONCEPTS.jurosDespesa, ttm); jurosAprox = !!juros; }
+  if (!juros) { juros = await first(cik, CONCEPTS.jurosDespesa, ttm, minEnd); jurosAprox = !!juros; }
   const principal = await first(cik, CONCEPTS.principal, latestInstant);
-  const capex = await first(cik, CONCEPTS.capex, ttm);
+  const capex = await first(cik, CONCEPTS.capex, ttm, minEnd);
   if (!fco || !juros) return { id, name, cik, error: 'dados insuficientes na SEC' };
 
   const P = principal ? principal.val : 0;
